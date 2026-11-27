@@ -133,7 +133,11 @@ const DEF={
   {id:'asm',pl:'Montaż',en:'Assembly',dpl:'Układanie listków i zszywanie w okładce.',den:'Leaves stacked and stapled into the cover.'},
   {id:'insp',pl:'Kontrola',en:'Inspection',dpl:'Kontrola wizyjna nadruku i liczby listków.',den:'Inline vision check of print and leaf count.'},
   {id:'disp',pl:'Pakowanie w display',en:'Display packing',dpl:'Automatyczne ładowanie bookletów do display.',den:'Booklets loaded into displays automatically.'},
-  {id:'case',pl:'Karton zbiorczy',en:'Master case',dpl:'Pakowanie display, zaklejanie i etykietowanie kartonu.',den:'Displays packed, case sealed and labelled.'}],
+  {id:'case',pl:'Karton zbiorczy',en:'Master case',dpl:'Pakowanie display, zaklejanie i etykietowanie kartonu.',den:'Displays packed, case sealed and labelled.'},
+  {id:'bfeed',v:2,pl:'Podawanie boxów',en:'Box feeding',dpl:'Pudełka z nadrukiem podawane z magazynka na linię pakującą.',den:'Printed boxes fed from the magazine to the packing line.'},
+  {id:'bdisp',v:2,pl:'Pakowanie w display',en:'Display packing',dpl:'Pudełka układane w display zgodnie ze schematem pakowania.',den:'Boxes arranged in displays according to the packing pattern.'},
+  {id:'dfilm',v:2,pl:'Foliowanie display',en:'Display shrink-wrapping',dpl:'Display owijany folią termokurczliwą POF i zaklejany taśmą.',den:'Displays wrapped in POF shrink film and sealed with tape.'},
+  {id:'pal',v:2,pl:'Paletyzacja',en:'Palletising',dpl:'Kartony układane na palecie EUR z przekładkami, owinięcie folią stretch i etykieta palety.',den:'Cases stacked on a EUR pallet with layer pads, stretch-wrapped and labelled.'}],
  comps:[
   {id:'bk',level:'product',pl:'Booklet bibułek',en:'Rolling paper booklet',mat:'Paper',dim:'108×44×6 mm',mass:'4.2 g',qty:'1',on:true},
   {id:'db',level:'display',pl:'Pusty display',en:'Empty display',mat:'Paper – PAP 21',dim:'',mass:'75.8 g',qty:'1',on:true},
@@ -148,10 +152,21 @@ const DEF={
   {id:'th',level:'pallet',pl:'Kaptur górny',en:'Top hood film',mat:'Plastic – POF',dim:'',mass:'450 g',qty:'1',on:false},
   {id:'ps',level:'pallet',pl:'Taśma wiążąca',en:'Pallet strapping tape',mat:'Plastic – PP 05',dim:'',mass:'15 g',qty:'2',on:false},
   {id:'sw',level:'pallet',pl:'Folia stretch',en:'Stretch film',mat:'Plastic – LDPE 04',dim:'',mass:'840 g',qty:'1',on:true},
-  {id:'pt',level:'pallet',pl:'Etykieta palety',en:'Pallet label',mat:'Paper – PAP 22',dim:'',mass:'1.5 g',qty:'1',on:true}]
+  {id:'pt',level:'pallet',pl:'Etykieta palety',en:'Pallet label',mat:'Paper – PAP 22',dim:'',mass:'1.5 g',qty:'1',on:true},
+  {id:'bx',v:2,level:'product',pl:'Box (pudełko z nadrukiem)',en:'Printed box',mat:'Paper',dim:'',mass:'',qty:'1',on:false},
+  {id:'dt',v:2,level:'display',pl:'Taśma na displayu',en:'Display tape',mat:'Plastic – PE',dim:'',mass:'0.6 g',qty:'1',on:false}],
+ yn:[O('yes','Tak','Yes'),O('no','Nie','No')],
+ lak:[O('none','Brak','None'),O('matt','Lakier matowy','Matt varnish'),O('gloss','Lakier błyszczący','Gloss varnish'),O('uv','Lakier UV','UV varnish')],
+ sides:[O('none','Brak zadruku','No print'),O('one','Jednostronnie (C1)','One side (C1)'),O('two','Dwustronnie (C2)','Two sides (C2)')],
+ _v:2
 };
+/* uzupełnia starszy słownik o nowe listy i wpisy (bez przywracania usuniętych) */
+function fixDict(x){
+ ['yn','lak','sides'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=structuredClone(DEF[k])});
+ if((x._v||1)<2){['steps','comps'].forEach(k=>DEF[k].filter(e=>e.v===2).forEach(e=>{if(!x[k].some(y=>y.id===e.id))x[k].push(structuredClone(e))}));x._v=2}
+ return x}
 let D;
-try{D=JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF)}catch(e){D=structuredClone(DEF)}
+try{D=fixDict(JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF))}catch(e){D=structuredClone(DEF)}
 
 /* etykiety dokumentu [PL, EN] */
 const L={title:['KARTA TECHNICZNA PRODUKTU','TECHNICAL DATA SHEET'],prod:['Produkt','Product'],sku:['SKU / EAN','SKU / EAN'],client:['Klient / marka','Client / brand'],
@@ -180,18 +195,60 @@ const F=[
 ];
 const S={lang:'pl'},IMG={1:'',2:''},ST={},C={};
 F.forEach(([,fs])=>fs.forEach(f=>{if(f[0]==='t'||f[0]==='a')S[f[1]]=f[3];if(f[0]==='s')S[f[1]]=f[3]}));
+/* ===== Szablony produktów ===== */
+S.tpl='booklet';
+const BK={};['ptype','ptypeEn','descPL','descEN','k1','k2','k3','k4','format','paper','cover','printing','gum','finishing','shelf'].forEach(k=>BK[k]=S[k]);
+const TPL={
+ booklet:{name:'Booklet bibułek',def:BK,
+  kpi:[L.k1,L.k2,L.k3,L.k4],
+  spec:[{k:'format',pl:'Format (zamknięty)',en:'Format (closed)'},{k:'paper',pl:'Papier',en:'Paper',dict:'paper'},{k:'cover',pl:'Okładka',en:'Cover',dict:'cover'},{k:'printing',pl:'Druk',en:'Printing',dict:'printing'},{k:'gum',pl:'Klej / guma',en:'Gum',dict:'gum'},{k:'finishing',pl:'Wykończenie',en:'Finishing',dict:'finishing'},{k:'shelf',pl:'Trwałość',en:'Shelf life',dict:'shelf'}],
+  steps:['feed','cut','asm','insp','disp','case'],rh:70},
+ boxdisp:{name:'Box + Display (wzór: Medusa)',
+  def:{ptype:'Box + display, 10 pack',ptypeEn:'Box + display, 10 pack',
+   descPL:'Pudełko (box) z nadrukiem pakowane w display. Box i display drukowane offsetowo zgodnie z zatwierdzonym plikiem projektu. Displaye pakowane w karton zbiorczy, a kartony na paletę EUR zgodnie ze strukturą opakowań.',
+   descEN:'Printed box packed in a display. Box and display are offset-printed per the approved artwork file. Displays are packed into master cases and cases onto EUR pallets according to the packaging structure.',
+   k1:'[uzupełnij]',k2:'20',k3:'15',k4:'[uzupełnij]',
+   bx_dim:'123 × 109 × 56 mm',bx_paper:'210 g/m²',bx_print:'o40',bx_sides:'one',bx_color:'CMYK',bx_lak:'none',bx_foilf:'yes',bx_foilb:'yes',
+   ds_paper:'250 g/m²',ds_print:'o40',ds_color:'CMYK',ds_lak:'none',mc_dim:'262 × 234 × 296 mm',mc_type:'FEFCO 0201 · E-flute · 3-ply'},
+  kpi:[['Pudełek / display','Boxes / display'],['Display / karton zbiorczy','Displays / master case'],['Kartony / warstwa palety','Cases / pallet layer'],['Kartony / paleta','Cases / pallet']],
+  spec:[{k:'bx_dim',pl:'Display – wymiary (D × S × W)',en:'Display – dimensions (L × W × H)'},
+   {k:'bx_paper',pl:'Box – gramatura',en:'Box – grammage'},{k:'bx_print',pl:'Box – druk',en:'Box – printing',dict:'printing'},{k:'bx_sides',pl:'Box – zadruk',en:'Box – print sides',dict:'sides'},
+   {k:'bx_color',pl:'Box – rozbarwienie',en:'Box – colour separation'},{k:'bx_lak',pl:'Box – lakier',en:'Box – varnish',dict:'lak'},
+   {k:'bx_foilf',pl:'Box – foliowanie front',en:'Box – film lamination (front)',dict:'yn'},{k:'bx_foilb',pl:'Box – foliowanie tył',en:'Box – film lamination (back)',dict:'yn'},
+   {k:'ds_paper',pl:'Display – gramatura',en:'Display – grammage'},{k:'ds_print',pl:'Display – druk',en:'Display – printing',dict:'printing'},
+   {k:'ds_color',pl:'Display – rozbarwienie',en:'Display – colour separation'},{k:'ds_lak',pl:'Display – lakier',en:'Display – varnish',dict:'lak'},
+   {k:'mc_dim',pl:'Karton zbiorczy – wymiary zewn.',en:'Master case – outer dimensions'},{k:'mc_type',pl:'Karton zbiorczy – typ',en:'Master case – type'}],
+  steps:['bfeed','bdisp','dfilm','case','pal'],rh:50,
+  comps:{bx:{on:true},db:{on:true,mass:'20.57 g'},dt:{on:true,mass:'0.6 g'},sf:{on:true,mass:'2.6 g'},mc:{on:true,mass:'275 g'},tp:{on:true,mass:'2.6 g'},ml:{on:true,mass:'0.85 g'},
+   pl:{on:true,mass:'20 000 g'},bh:{on:true,mass:'450 g',qty:'1'},pb:{on:true,mass:'1 800 g',qty:'1'},lp:{on:true,mass:'305 g',qty:'5'},th:{on:true,mass:'450 g',qty:'1'},
+   ps:{on:true,mass:'15 g',qty:'2'},sw:{on:true,mass:'700 g',qty:'1'},pt:{on:true,mass:'1.5 g',qty:'1'}}}
+};
+TPL.boxdisp.spec.forEach(r=>{if(!(r.k in S))S[r.k]=TPL.boxdisp.def[r.k]});
+const T=()=>TPL[S.tpl]||TPL.booklet;
+function applyTpl(id){
+ const t=TPL[id];if(!t)return;
+ if(!confirm('Zastosować szablon „'+t.name+'”?\nPola specyfikacji, kluczowe parametry, opis, kroki procesu i komponenty zostaną ustawione na wartości szablonu. Dane dokumentu (nazwa, SKU, numer, dostawca) zostają.')){buildForm();return}
+ S.tpl=id;Object.assign(S,t.def);
+ D.steps.forEach(e=>{ST[e.id]=t.steps.includes(e.id)});
+ D.comps.forEach(e=>{const o=t.comps?(t.comps[e.id]||{}):{};
+  C[e.id]={on:t.comps?!!o.on:e.on,dim:o.dim!==undefined?o.dim:e.dim,mass:o.mass!==undefined?o.mass:e.mass,qty:o.qty!==undefined?o.qty:e.qty}});
+ buildForm();render()}
+
 const selOpts=(k,v)=>(D[k]||[]).map(e=>`<option value="${esc(e.id)}" ${e.id===v?'selected':''}>${esc(e.pl)} / ${esc(e.en)}</option>`).join('');
 
 function buildForm(){
- D.steps.forEach(e=>{if(!(e.id in ST))ST[e.id]=true});
+ D.steps.forEach(e=>{if(!(e.id in ST))ST[e.id]=T().steps.includes(e.id)});
  D.comps.forEach(e=>{if(!C[e.id])C[e.id]={on:e.on,dim:e.dim,mass:e.mass,qty:e.qty}});
- let h='';
- F.forEach(([sec,fs],i)=>{
+ let h=`<h2>Szablon produktu</h2><select data-tpl="1">${Object.keys(TPL).map(k=>`<option value="${k}" ${k===S.tpl?'selected':''}>${esc(TPL[k].name)}</option>`).join('')}</select><div class="hint">Zmiana szablonu ustawia opis, parametry, specyfikację, kroki procesu i komponenty. Dane dokumentu zostają.</div>`;
+ F.forEach(([sec,fs0],i)=>{
+  let fs=fs0;
+  if(sec==='Kluczowe parametry')fs=fs0.map((f,j)=>[f[0],f[1],T().kpi[j][0],f[3]]);
+  if(sec==='Specyfikacja techniczna')fs=T().spec.map(r=>r.dict?['s',r.k,r.pl,'',r.dict]:['t',r.k,r.pl,'']);
   h+=`<h2>${sec}</h2>`;
   fs.forEach(f=>{
    if(f[0]==='t')h+=`<label>${f[2]}</label><input type="text" data-id="${f[1]}" value="${esc(S[f[1]])}">`;
    if(f[0]==='a')h+=`<label>${f[2]}</label><textarea data-id="${f[1]}">${esc(S[f[1]])}</textarea>`;
-   if(f[0]==='s'){if(!(D[f[1]]||[]).some(e=>e.id===S[f[1]]))S[f[1]]=(D[f[1]][0]||{}).id;h+=`<label>${f[2]}</label><select data-id="${f[1]}">${selOpts(f[1],S[f[1]])}</select>`}
+   if(f[0]==='s'){const dn=f[4]||f[1];if(!(D[dn]||[]).some(e=>e.id===S[f[1]]))S[f[1]]=(D[dn][0]||{}).id;h+=`<label>${f[2]}</label><select data-id="${f[1]}">${selOpts(dn,S[f[1]])}</select>`}
    if(f[0]==='img')h+=`<label>${f[2]}</label><input type="file" accept="image/*" data-img="${f[1]}">`;
   });
   if(sec==='Specyfikacja techniczna'){
@@ -205,6 +262,7 @@ function buildForm(){
 }
 function onEdit(e){
  const t=e.target,d=t.dataset;
+ if(d.tpl!==undefined){applyTpl(t.value);return}
  if(d.id)S[d.id]=t.value;
  else if(d.step)ST[d.step]=t.checked;
  else if(d.cp)C[d.cp][d.k]=d.k==='on'?t.checked:t.value;
@@ -226,9 +284,8 @@ function render(){
  const v=k=>esc(S[k]);
  const meta=[['prod',v('product')],['sku',v('sku')+' / '+v('ean')],['client',v('client')],['docno',v('docno')],['ver',v('ver')],['date',v('date')],['fname',v('fname')],['fver',v('fver')]]
   .map(([k,x])=>`<div><b>${l(k)}</b><span>${x}</span></div>`).join('');
- const kpis=['k1','k2','k3','k4'].map(k=>`<div class="kpi"><small>${l(k)}</small><strong>${v(k)}</strong></div>`).join('');
- const specRows=[['format',v('format')],...['paper','cover','printing','gum','finishing','shelf'].map(k=>[k,nm(D[k],S[k])])]
-  .map(([k,x])=>`<tr><td style="width:36%">${l(k)}</td><td>${x}</td></tr>`).join('');
+ const kpis=['k1','k2','k3','k4'].map((k,i)=>`<div class="kpi"><small>${esc(B(T().kpi[i][0],T().kpi[i][1]))}</small><strong>${v(k)}</strong></div>`).join('');
+ const specRows=T().spec.map(r=>`<tr><td style="width:36%">${esc(B(r.pl,r.en))}</td><td>${r.dict?nm(D[r.dict],S[r.k]):v(r.k)}</td></tr>`).join('');
  const steps=D.steps.filter(e=>ST[e.id]).map((e,i)=>{
   const d=S.lang==='pl'?esc(e.dpl):S.lang==='en'?esc(e.den):`${esc(e.dpl)}<br><i>${esc(e.den)}</i>`;
   return `<div class="step"><i>${i+1}</i><b>${esc(B(e.pl,e.en))}</b><span>${d}</span></div>`}).join('');
@@ -253,7 +310,7 @@ function render(){
  <div class="page">${head()}
   <div class="title" style="font-size:17px">${l('spec')}</div>
   <div class="sub">${v('product')} · ${v('sku')} · v${v('ver')}</div>
-  <h3>${l('render')}</h3>${imgbox(2,70,'Render')}
+  <h3>${l('render')}</h3>${imgbox(2,T().rh||70,'Render')}
   <h3>${l('spec')}</h3><table>${specRows}</table>
   <h3>${l('proc')}</h3><div class="steps">${steps}</div>
   ${foot(2)}</div>
@@ -285,6 +342,9 @@ const DC=[
  ['gum','Klej / guma',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['finishing','Wykończenie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['shelf','Trwałość',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['yn','Tak / Nie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['lak','Lakier',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['sides','Zadruk (strony)',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['storage','Przechowywanie',[['pl','Tekst PL','a'],['en','Tekst EN','a']]],
  ['levels','Poziomy opakowań',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['steps','Kroki procesu pakowania',[['pl','Nazwa PL'],['en','Nazwa EN'],['dpl','Opis PL','a'],['den','Opis EN','a']]],
@@ -320,7 +380,7 @@ function dAdd(){const e={id:uid(),pl:'',en:''};
  if(dcur==='comps'){Object.assign(e,{level:(D.levels[0]||{}).id,mat:'',dim:'',mass:'',qty:'1',on:false})}
  D[dcur].push(e);persist();dictUI();const ins=$('dictui').querySelectorAll('input[type=text]');if(ins.length)ins[ins.length-(dcur==='comps'?5:dcur==='steps'?2:2)]?.focus()}
 function dExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='tds_slownik.json';a.click()}
-$('dimp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);DC.forEach(c=>{if(!Array.isArray(x[c[0]]))throw new Error('Brak listy: '+c[0])});D=x;persist();dictUI()}catch(err){alert('Błędny plik: '+err.message)}};r.readAsText(f)});
+$('dimp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=fixDict(JSON.parse(r.result));DC.forEach(c=>{if(!Array.isArray(x[c[0]]))throw new Error('Brak listy: '+c[0])});D=x;persist();dictUI()}catch(err){alert('Błędny plik: '+err.message)}};r.readAsText(f)});
 function tab(n){$('form').style.display=n==1?'':'none';$('dictbox').style.display=n==2?'':'none';$('sbbox').style.display=n==3?'':'none';[1,2,3].forEach(i=>$('t'+i).className=i==n?'on':'');if(n==2)dictUI();if(n==3){renderAuth();cardsList()}}
 function resetDict(){if(!confirm('Przywrócić domyślny słownik? Własne zmiany zostaną utracone.'))return;D=structuredClone(DEF);persist();dictUI()}
 
@@ -366,7 +426,7 @@ function newCard(){resetCard();stat('Nowa karta – następny zapis utworzy nowy
 
 async function sbLoadDict(){if(!ready)return;
  try{const {data,error}=await sb.from(T_STATE).select('doc').eq('owner_id',user.id).maybeSingle();if(error)throw error;
-  const x=data&&data.doc;
+  const x=data&&data.doc?fixDict(data.doc):null;
   if(x&&DC.every(c=>Array.isArray(x[c[0]]))){D=x;try{localStorage.setItem('tds_dict',JSON.stringify(D))}catch(e){}buildForm();render();if($('dictbox').style.display!=='none')dictUI();stat('Słownik wczytany z Supabase')}
   else await sbSaveDict()}catch(e){stat('Słownik: '+e.message,1)}}
 async function sbSaveDict(){if(!ready)return;
@@ -399,7 +459,7 @@ $('cards').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(
   if(a==='pdf'){const {data,error}=await bk().createSignedUrl(t.dataset.p,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
   if(a==='load'){const {data,error}=await sb.from(T_DOC).select('id,data').eq('id',t.dataset.id).single();if(error)throw error;const x=data.data;
    stat('Wczytuję kartę…');trash=[];
-   Object.assign(S,x.S);Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);
+   Object.assign(S,x.S);S.tpl=(x.S&&TPL[x.S.tpl])?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);
    curDoc=data.id;curPdfs={...(x.pdfs||{})};
    for(const n of [1,2]){IMGREF[n]=(x.IMG&&x.IMG[n])||null;IMG[n]=IMGREF[n]?await refToDataUrl(IMGREF[n]):''}
    $('lang').value=S.lang;buildForm();render();tab(1);stat('Wczytano kartę: '+S.product)}
