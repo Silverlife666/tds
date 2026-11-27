@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TDS Generator – Emburn</title>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{--navy:#1f3f6e;--blue:#2f6db5;--band:#e3edf7;--bg:#f5f8fc;--txt:#5b6b82;--line:#c9d6e6;--ew:40%}
@@ -117,7 +118,7 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
-const APP_VER='v2.3 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
+const APP_VER='v3.0 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
 $('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -302,6 +303,8 @@ function onEdit(e){
 $('form').addEventListener('input',onEdit);$('form').addEventListener('change',onEdit);
 
 const B=(pl,en)=>S.lang==='pl'?pl:S.lang==='en'?en:`${pl} / ${en}`;
+const nr0=(list,id)=>{const e=(list||[]).find(x=>x.id===id);return e?B(e.pl,e.en):''};
+function specData(){return BLOCKS.filter(b=>BLK[b.id]).map(b=>({t:B(b.pl,b.en),rows:b.rows.filter(r=>INC[r[0]]!==false&&!(r[0]==='ft_colx'&&S.ft_col!=='Inny')&&String(S[r[0]]??'').trim()!=='').map(r=>[B(r[1],r[2]),r[3]?nr0(D[r[3]],S[r[0]]):String(S[r[0]]??'')])})).filter(b=>b.rows.length)}
 const l=k=>esc(B(L[k][0],L[k][1]));
 const nm=(list,id,k='')=>{const e=(list||[]).find(x=>x.id===id);return e?esc(B(e.pl,e.en)):''};
 const byId=(list,id)=>(list||[]).find(x=>x.id===id)||{};
@@ -315,7 +318,7 @@ function render(){
  const meta=[['prod',v('product')],['sku',v('sku')+' / '+v('ean')],['client',v('client')],['docno',v('docno')],['ver',v('ver')],['date',v('date')],['fname',v('fname')],['fver',v('fver')]]
   .map(([k,x])=>`<div><b>${l(k)}</b><span>${x}</span></div>`).join('');
  const kpis=['k1','k2','k3','k4'].map((k,i)=>`<div class="kpi"><small>${esc(B(T().kpi[i][0],T().kpi[i][1]))}</small><strong>${v(k)}</strong></div>`).join('');
- const specHtml=BLOCKS.filter(b=>BLK[b.id]).map(b=>{const rs=b.rows.filter(r=>INC[r[0]]!==false&&!(r[0]==='ft_colx'&&S.ft_col!=='Inny')&&String(S[r[0]]??'').trim()!=='');return rs.length?`<table><tr><th colspan="2">${esc(B(b.pl,b.en))}</th></tr>`+rs.map(r=>`<tr><td style="width:44%">${esc(B(r[1],r[2]))}</td><td>${r[3]?nm(D[r[3]],S[r[0]]):esc(S[r[0]])}</td></tr>`).join('')+'</table>':''}).join('');
+ const specHtml=specData().map(b=>`<table><tr><th colspan="2">${esc(b.t)}</th></tr>`+b.rows.map(r=>`<tr><td style="width:44%">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+'</table>').join('');
  const steps=D.steps.filter(e=>ST[e.id]).map((e,i)=>{
   const d=S.lang==='pl'?esc(e.dpl):S.lang==='en'?esc(e.den):`${esc(e.dpl)}<br><i>${esc(e.den)}</i>`;
   return `<div class="step"><i>${i+1}</i><b>${esc(B(e.pl,e.en))}</b><span>${d}</span></div>`}).join('');
@@ -442,12 +445,69 @@ $('dimp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;c
 function tab(n){$('form').style.display=n==1?'':'none';$('dictbox').style.display=n==2?'':'none';$('sbbox').style.display=n==3?'':'none';[1,2,3].forEach(i=>$('t'+i).className=i==n?'on':'');if(n==2)dictUI();if(n==3){renderAuth();cardsList()}}
 function resetDict(){if(!confirm('Przywrócić domyślny słownik? Własne zmiany zostaną utracone (szablony własne zostają).'))return;const ut=D._tpl||{},uh=D._hide||{};D=structuredClone(DEF);D._tpl=ut;D._hide=uh;persist();dictUI()}
 
-const PDFOPT=()=>({margin:0,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css']}});
+/* ===== PDF z tekstem (pdfMake) ===== */
+const PX=n=>+(n*.75).toFixed(2);
+const pdfImg=src=>new Promise(res=>{if(!src)return res(null);const im=new Image();im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d'),png=/^data:image\/png/.test(src);if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);res({url:c.toDataURL(png?'image/png':'image/jpeg',.92),w:c.width,h:c.height})};im.onerror=()=>res(null);im.src=src});
+async function pdfDoc(){
+ const navy='#1f3f6e',blue='#2f6db5',band='#e3edf7',bg='#f5f8fc',txt='#5b6b82',line='#c9d6e6';
+ const lr=k=>B(L[k][0],L[k][1]),str=x=>String(x??''),i1=await pdfImg(IMG[1]),i2=await pdfImg(IMG[2]);
+ const GRID={hLineColor:()=>line,vLineColor:()=>line,hLineWidth:()=>.5,vLineWidth:()=>.5,paddingLeft:()=>4.5,paddingRight:()=>4.5,paddingTop:()=>3,paddingBottom:()=>3};
+ const ZEB={hLineColor:()=>line,vLineColor:()=>line,hLineWidth:(i,n)=>i===0||i===n.table.body.length?0:.5,vLineWidth:()=>0,paddingLeft:()=>4.5,paddingRight:()=>4.5,paddingTop:()=>3,paddingBottom:()=>3,fillColor:i=>(i>0&&i%2===1)?bg:null};
+ const H3=t=>({margin:[0,PX(12),0,PX(6)],table:{widths:['*'],body:[[{text:str(t).toUpperCase(),bold:true,fontSize:PX(11),color:navy}]]},layout:{hLineWidth:()=>0,vLineWidth:i=>i===0?2.25:0,vLineColor:()=>blue,fillColor:()=>band,paddingLeft:()=>6,paddingRight:()=>6,paddingTop:()=>3,paddingBottom:()=>3}});
+ const par=(pl,en)=>{const o={fontSize:PX(9),lineHeight:1.5,color:txt,margin:[0,0,0,3]};return S.lang==='pl'?[{text:str(pl),...o}]:S.lang==='en'?[{text:str(en),...o}]:[{text:str(pl),...o},{text:str(en),italics:true,...o}]};
+ const imgBox=(im,h,lab)=>{const dh=im?Math.min(h-6,505*im.h/im.w):0;return {table:{widths:['*'],heights:[h],body:[[im?{image:im.url,fit:[505,h-6],alignment:'center',margin:[0,(h-dh)/2,0,0]}:{text:lab,alignment:'center',color:txt,fontSize:PX(10),margin:[0,h/2-6,0,0]}]]},layout:{hLineColor:()=>line,vLineColor:()=>line,hLineWidth:()=>.75,vLineWidth:()=>.75,fillColor:()=>bg,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}}};
+ const title=(t,sz)=>({text:str(t).toUpperCase(),fontSize:PX(sz),bold:true,color:navy,margin:[0,0,0,PX(6)]});
+ const sub=t=>({text:str(t),fontSize:PX(10),color:txt,margin:[0,0,0,PX(12)]});
+ // strona 1
+ const mt=[['prod',S.product],['sku',S.sku+' / '+S.ean],['client',S.client],['docno',S.docno],['ver',S.ver],['date',S.date],['fname',S.fname],['fver',S.fver]];
+ const mc=mt.map(([k,x])=>({columns:[{text:lr(k),width:72,color:txt,fontSize:PX(9)},{text:str(x),color:navy,fontSize:PX(9)}]}));
+ const mrows=[];for(let i=0;i<mc.length;i+=2)mrows.push([mc[i],mc[i+1]]);
+ const kp=['k1','k2','k3','k4'].map((k,i)=>({table:{widths:['*'],body:[[{stack:[{text:B(T().kpi[i][0],T().kpi[i][1]).toUpperCase(),fontSize:PX(7),bold:true,color:txt,margin:[0,0,0,3]},{text:str(S[k]),fontSize:PX(16),bold:true,color:navy}]}]]},layout:{hLineWidth:r=>r===0?2.25:0,hLineColor:()=>blue,vLineWidth:()=>0,fillColor:()=>bg,paddingLeft:()=>6,paddingRight:()=>6,paddingTop:()=>5,paddingBottom:()=>5}}));
+ const p1=[
+  {text:lr('title').toUpperCase(),fontSize:PX(21),bold:true,color:navy,margin:[0,PX(8),0,PX(6)]},
+  sub(S.product+' — '+B(S.ptype,S.ptypeEn)),
+  {table:{widths:['*','*'],body:mrows},layout:GRID,margin:[0,0,0,PX(12)]},
+  H3(lr('art')),imgBox(i1,260,'PNG'),
+  {columns:kp,columnGap:PX(11),margin:[0,PX(14),0,0]},
+  H3(lr('desc')),...par(S.descPL,S.descEN),
+  H3(lr('sup')),{text:S.sup,bold:true,color:navy,fontSize:PX(9),lineHeight:1.5},{text:str(S.supadr)+'\n'+str(S.supid),fontSize:PX(9),lineHeight:1.5,color:txt,margin:[0,0,0,3]},
+  {text:[{text:lr('mats')+': ',bold:true,color:navy},{text:str(S.matsup)}],fontSize:PX(9),lineHeight:1.5}];
+ // strona 2
+ const rh=Math.max(26,(T().rh||70)-Math.max(0,BLOCKS.filter(b=>BLK[b.id]).length-3)*9)*2.835;
+ const colL=[],colR=[];let nL=0,nR=0;
+ specData().forEach(b=>{const tb={margin:[0,0,0,6],table:{headerRows:1,dontBreakRows:true,widths:[PX(110),'*'],body:[[{text:b.t.toUpperCase(),colSpan:2,color:'#fff',fillColor:navy,bold:true,fontSize:PX(7.5)},{}],...b.rows.map(r=>[{text:str(r[0]),color:navy,fontSize:PX(8.5)},{text:str(r[1]),fontSize:PX(8.5)}])]},layout:ZEB};
+  if(nL<=nR){colL.push(tb);nL+=b.rows.length+2}else{colR.push(tb);nR+=b.rows.length+2}});
+ const stepsOn=D.steps.filter(e=>ST[e.id]);
+ const stepBox=(e,i)=>({table:{widths:['*'],body:[[{stack:[{text:[{text:(i+1)+'. ',color:blue,bold:true},{text:B(e.pl,e.en),bold:true,color:navy}],fontSize:PX(9)},{text:S.lang==='pl'?str(e.dpl):S.lang==='en'?str(e.den):[{text:str(e.dpl)+'\n'},{text:str(e.den),italics:true}],fontSize:PX(8),color:txt,lineHeight:1.3,margin:[0,2,0,0]}]}]]},layout:{hLineColor:()=>blue,vLineColor:()=>blue,hLineWidth:()=>1.1,vLineWidth:()=>1.1,paddingLeft:()=>6,paddingRight:()=>6,paddingTop:()=>5,paddingBottom:()=>5}});
+ const srows=[];for(let i=0;i<stepsOn.length;i+=3){const r=stepsOn.slice(i,i+3).map((e,j)=>stepBox(e,i+j));while(r.length<3)r.push({text:''});srows.push({columns:r,columnGap:8,margin:[0,0,0,8],unbreakable:true})}
+ const p2=[
+  {...title(lr('spec'),17),pageBreak:'before'},sub(S.product+' · '+S.sku+' · v'+S.ver),
+  H3(lr('render')),imgBox(i2,rh,'Render'),
+  H3(lr('spec')),{columns:[{stack:colL,width:'*'},{stack:colR,width:'*'}],columnGap:8},
+  H3(lr('proc')),...srows];
+ // strona 3
+ const act=D.comps.filter(e=>C[e.id]&&C[e.id].on),lv=D.levels.filter(x=>act.some(c=>c.level===x.id));
+ const flow=[];lv.forEach((x,i)=>{flow.push({table:{widths:['*'],body:[[{text:B(x.pl,x.en),alignment:'center',bold:true,color:navy,fontSize:PX(8.5)}]]},layout:{hLineColor:()=>blue,vLineColor:()=>blue,hLineWidth:()=>1.1,vLineWidth:()=>1.1,paddingTop:()=>7,paddingBottom:()=>7,paddingLeft:()=>3,paddingRight:()=>3},width:'*'});if(i<lv.length-1)flow.push({text:'›',color:blue,bold:true,width:12,alignment:'center',margin:[0,6,0,0]})});
+ const th=t=>({text:str(t).toUpperCase(),color:'#fff',fillColor:navy,fontSize:PX(7.5)});
+ const ctab={headerRows:1,dontBreakRows:true,widths:[62,'*',90,66,48,30],body:[[th(lr('level')),th(lr('comp')),th(lr('mat')),th(lr('dim')),th(lr('mass')),th(lr('qty'))],...act.map(e=>{const c=C[e.id];return [{text:nr0(D.levels,e.level),color:navy},{text:B(e.pl,e.en)},{text:str(e.mat)},{text:str(c.dim)},{text:str(c.mass)},{text:str(c.qty)}].map(x=>({...x,fontSize:PX(8.5)}))})]};
+ const st=D.storage.find(x=>x.id===S.storage)||{};
+ const sg=t=>({stack:[{canvas:[{type:'line',x1:0,y1:0,x2:155,y2:0,lineWidth:.75,lineColor:navy}]},{text:str(t),fontSize:PX(8.5),color:txt,margin:[0,3,0,0]}]});
+ const p3=[
+  {...title(lr('pstruct'),17),pageBreak:'before'},sub(lr('flowsub')),
+  {columns:flow,columnGap:4,margin:[0,0,0,10]},
+  H3(lr('comps')),{table:ctab,layout:ZEB},
+  H3(lr('stor')),...par(st.pl||'',st.en||''),
+  {columns:[sg(lr('issued')+': '+S.sup),sg(lr('appr')+': '+S.apprv),sg(lr('date')+': '+S.date)],columnGap:PX(23),margin:[0,PX(30),0,0]}];
+ return {
+  pageSize:'A4',pageMargins:[40,52,40,52],defaultStyle:{font:'Roboto',fontSize:PX(9),color:txt},
+  info:{title:baseName(),author:'Emburn',subject:lr('title')},
+  header:()=>({margin:[40,26,40,0],columns:[{text:'EMBURN',bold:true,characterSpacing:1.5,fontSize:PX(8.5),color:navy},{text:lr('title'),alignment:'right',fontSize:PX(8.5),color:navy}]}),
+  footer:(cur,tot)=>({margin:[40,0,40,0],stack:[{canvas:[{type:'line',x1:0,y1:0,x2:515,y2:0,lineWidth:.5,lineColor:line}]},{columns:[{text:'Production Management System - Emburn',fontSize:PX(8),color:txt},{text:lr('conf')+' • '+lr('page')+' '+cur+' / '+tot,alignment:'right',fontSize:PX(8),color:txt}],margin:[0,4,0,0]}]}),
+  content:[...p1,...p2,...p3]}}
 const baseName=()=>((S.docno||'TDS')+'_v'+(S.ver||'1')).replace(/[^A-Za-z0-9._-]+/g,'_');
-async function pdfRun(fn){const p=$('pages'),old=p.style.transform,oh=p.style.height;p.style.transform='none';p.style.height='auto';
- try{return await fn(html2pdf().set({...PDFOPT(),filename:baseName()+'_'+S.lang.toUpperCase()+'.pdf'}).from(p))}finally{p.style.transform=old;p.style.height=oh;fit()}}
-const makePdf=()=>pdfRun(w=>w.save());
-const pdfBlob=()=>pdfRun(w=>w.outputPdf('blob'));
+async function pdfMk(){if(typeof pdfMake==='undefined')throw new Error('Biblioteka pdfMake nie załadowała się – sprawdź połączenie z internetem i odśwież stronę.');return pdfMake.createPdf(await pdfDoc())}
+const makePdf=async()=>{try{(await pdfMk()).download(baseName()+'_'+S.lang.toUpperCase()+'.pdf')}catch(e){alert('PDF: '+e.message)}};
+const pdfBlob=async()=>{const p=await pdfMk();return new Promise((res,rej)=>{try{p.getBlob(res)}catch(e){rej(e)}})};
 
 /* ===== Supabase (jak PPWR: Auth + RLS po owner_id) ===== */
 const SB_URL='https://hjadatjvyrjexgmicggi.supabase.co',SB_KEY='sb_publishable_mZw_I5bNx_xuJb3jnX71eQ_iQdB8qCo';
