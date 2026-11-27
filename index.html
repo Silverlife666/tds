@@ -15,6 +15,7 @@ body{margin:0;font-family:Roboto,Arial,sans-serif;background:#dfe6ef;color:var(-
 #editor{width:var(--ew);flex:none;background:#fff;overflow-y:auto;border-right:1px solid var(--line);padding:0 16px 30px}
 #bar{position:sticky;top:0;background:#fff;padding:12px 0 8px;z-index:5;border-bottom:1px solid var(--line)}
 #bar h1{font-size:17px;margin:0 0 8px}
+#bar h1 small{font-size:10px;font-weight:400;color:#7a8794;margin-left:8px;letter-spacing:.3px}
 .row{display:flex;gap:6px;margin-bottom:6px}
 .row>*{flex:1}
 .tabs button{background:var(--band);color:var(--navy)}
@@ -30,6 +31,7 @@ textarea{min-height:70px;resize:vertical}
 .dh button.x{background:#f3d9d9;color:#a33}
 .dc textarea{min-height:44px}
 .err{color:#b33!important}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:2mm 3mm;align-items:start}.sg table{font-size:8px}
 .dg{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
 .hint{font-size:10px;color:var(--txt);margin-top:2px}
 .cp{background:var(--bg);padding:4px 8px 8px;margin:6px 0;border-left:3px solid var(--line)}
@@ -84,7 +86,7 @@ td:first-child{color:var(--navy);font-weight:500}
 <div id="app">
 <div id="editor">
  <div id="bar">
-  <h1>TDS Generator</h1>
+  <h1>TDS Generator <small id="appver" title="Wersja kontrolna pliku generatora (nie trafia do PDF)"></small></h1>
   <div class="row">
    <select id="lang"><option value="pl">Język TDS: PL</option><option value="en">Język TDS: EN</option><option value="both">Język TDS: PL / EN</option></select>
    <select id="lay"><option value="30%">Podział 30 / 70</option><option value="40%" selected>Podział 40 / 60</option></select>
@@ -114,16 +116,17 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
+const APP_VER='v2.0 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
+$('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const O=(id,pl,en)=>({id,pl,en});
+const W=(a,o)=>a.map(x=>O(x,x,typeof o==='function'?o(x):(o&&o[x])||x));
+const ZEN=x=>x.replace('tylko przód zewnątrz','front outside only').replace('tylko przód wewnątrz','front inside only').replace('tylko tył wewnątrz','back inside only').replace('tylko tył zewnątrz','back outside only').replace('Front obustronnie','Front both sides').replace('Tył obustronnie','Back both sides').replace('Dwustronnie','Both sides').replace('Obustronnie','Both sides').replace('Jednostronnie','One side').replace('Zewnątrz','Outside').replace('Wewnątrz','Inside').replace('pełen przód i tył','full front and back').replace('przód wewnątrz','front inside').replace('tył wewnątrz','back inside').replace('całość','all').replace('Brak zadruku','No print');
 const DEF={
  paper:[O('p13','Biały 13 g/m², FSC','White 13 gsm, FSC'),O('p14','Biały 14 g/m²','White 14 gsm'),O('p16','Bielony 16 g/m²','Bleached 16 gsm'),O('rice','Papier ryżowy 12 g/m²','Rice paper 12 gsm')],
- cover:[O('b250','Karton powlekany 250 g/m²','Coated board 250 gsm'),O('b300','Karton powlekany 300 g/m²','Coated board 300 gsm'),O('kraft','Kraft 220 g/m²','Kraft 220 gsm')],
- printing:[O('o40','Offset 4+0 CMYK','Offset 4+0 CMYK'),O('o41','Offset 4+1 (CMYK + Pantone)','Offset 4+1 (CMYK + Pantone)'),O('flex','Fleksografia','Flexography'),O('dig','Druk cyfrowy','Digital print')],
  gum:[O('arab','Naturalna guma arabska','Natural gum arabic'),O('syn','Klej syntetyczny','Synthetic adhesive'),O('none','Bez gumy','Ungummed')],
  finishing:[O('matt','Lakier matowy','Matt varnish'),O('gloss','Lakier błyszczący','Gloss varnish'),O('soft','Soft-touch','Soft-touch'),O('none','Brak','None')],
- shelf:[O('s36','36 miesięcy','36 months'),O('s24','24 miesiące','24 months'),O('s48','48 miesięcy','48 months')],
  storage:[O('st1','Przechowywać w suchym miejscu, 15–25 °C, wilgotność 40–60%, z dala od światła słonecznego. Nie piętrzyć więcej niż 2 palet.','Store dry at 15–25 °C, RH 40–60%, away from direct sunlight. Do not stack more than 2 pallets.'),
           O('st2','Chronić przed wilgocią i zapachami. Przechowywać w oryginalnym opakowaniu.','Protect from moisture and strong odours. Keep in original packaging.')],
  levels:[O('product','Produkt','Product'),O('display','Display','Display'),O('master','Karton zbiorczy','Master case'),O('pallet','Paleta','Pallet')],
@@ -156,15 +159,25 @@ const DEF={
   {id:'bx',v:2,level:'product',pl:'Box (pudełko z nadrukiem)',en:'Printed box',mat:'Paper',dim:'',mass:'',qty:'1',on:false},
   {id:'dt',v:2,level:'display',pl:'Taśma na displayu',en:'Display tape',mat:'Plastic – PE',dim:'',mass:'0.6 g',qty:'1',on:false}],
  yn:[O('yes','Tak','Yes'),O('no','Nie','No')],
- lak:[O('none','Brak','None'),O('matt','Lakier matowy','Matt varnish'),O('gloss','Lakier błyszczący','Gloss varnish'),O('uv','Lakier UV','UV varnish')],
- sides:[O('none','Brak zadruku','No print'),O('one','Jednostronnie (C1)','One side (C1)'),O('two','Dwustronnie (C2)','Two sides (C2)')],
- _v:2
+ gram:W(['-',...Array.from({length:29},(_,i)=>String(120+i*10))]),
+ zadruk:W(['Brak zadruku','Dwustronnie – całość (C1, C2, C3, C4)','Zewnątrz – pełen przód i tył (C1 + C4)','Wewnątrz – pełen przód i tył (C2 + C3)','Zewnątrz (C1 + C4) + przód wewnątrz (C2)','Zewnątrz (C1 + C4) + tył wewnątrz (C3)','Jednostronnie – tylko przód zewnątrz (C1)','Jednostronnie – tylko przód wewnątrz (C2)','Jednostronnie – tylko tył wewnątrz (C3)','Jednostronnie – tylko tył zewnątrz (C4)','Front obustronnie (C1 + C2)','Tył obustronnie (C3 + C4)','Obustronnie (C1 + C2)','Jednostronnie (C2)','Jednostronnie (C1)'],ZEN),
+ roz:W(['CMYK','Pantone','HKS','Multicolor','RAL','NCS','Toyo','DIC','ECG','Hexachrome','LAB','HEX','RGB','C+K+Pantone 203c','Brak','Pantone PMS 2132'],{Brak:'None'}),
+ press:W(['-',...[0,1,2,3,4].flatMap(a=>[0,1,2,3,4].map(b=>a+'/'+b))]),
+ varn:W(['brak','błysk lakier','mat lakier','soft lakier','błysk folia','mat folia','soft folia','Folia Anti-Scratch','Hotstamping','UV wybiórczy','UV puchnący','Holo'],{brak:'none','błysk lakier':'gloss varnish','mat lakier':'matt varnish','soft lakier':'soft varnish','błysk folia':'gloss film','mat folia':'matt film','soft folia':'soft film','Folia Anti-Scratch':'Anti-scratch film','UV wybiórczy':'Spot UV','UV puchnący':'Raised UV'}),
+ foil:W(['Tak','Nie','Tak – Zewnątrz + Wewnątrz','Tak – Zewnątrz','Tak – Wewnątrz','Tak – Awers','Tak – Rewers','Tak – Awers + Rewers'],{Tak:'Yes',Nie:'No','Tak – Zewnątrz + Wewnątrz':'Yes – Outside + Inside','Tak – Zewnątrz':'Yes – Outside','Tak – Wewnątrz':'Yes – Inside','Tak – Awers':'Yes – Front','Tak – Rewers':'Yes – Back','Tak – Awers + Rewers':'Yes – Front + Back'}),
+ perf:W(['Brak','1','2','3','4','5','3+1'],{Brak:'None'}),
+ dprint:W(['1/0','2/0','3/0','4/0','Inne'],{Inne:'Other'}),
+ ptypes:W(['Offset Biały','Offset Druk','Cyfra Druk','Brak','Stock_Sklep'],{'Offset Biały':'Offset white','Offset Druk':'Offset print','Cyfra Druk':'Digital print',Brak:'None'}),
+ fcolor:W(['Biały','Eko','Czarny','3 kolor','Niebieski','Różowy','Oliwkowy','Fioletowy','Inny'],{'Biały':'White',Czarny:'Black','3 kolor':'3 colours',Niebieski:'Blue','Różowy':'Pink',Oliwkowy:'Olive',Fioletowy:'Purple',Inny:'Other'}),
+ fdim:W(['-','Emburn (53x20)','BS_Style (49x22)','King Size (108x25)','1 i ¼ (76 × 43)','60x18','57x23','Ritual 53x18','54x25','53x20']),
+ bcolor:W(['Biały 12,5 gsm','Biały 14 gsm','Unbleached','Hemp','Różowy','Niebieski','Zielony','Inny','Sekwencja Pink/Blue/Pink'],{'Biały 12,5 gsm':'White 12.5 gsm','Biały 14 gsm':'White 14 gsm','Różowy':'Pink',Niebieski:'Blue',Zielony:'Green',Inny:'Other'}),
+ _v:3
 };
 /* uzupełnia starszy słownik o nowe listy i wpisy (bez przywracania usuniętych) */
 function fixDict(x){
- ['yn','lak','sides'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=structuredClone(DEF[k])});
+ ['yn','gram','zadruk','roz','press','varn','foil','perf','dprint','ptypes','fcolor','fdim','bcolor'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=structuredClone(DEF[k])});
  if((x._v||1)<2){['steps','comps'].forEach(k=>DEF[k].filter(e=>e.v===2).forEach(e=>{if(!x[k].some(y=>y.id===e.id))x[k].push(structuredClone(e))}));x._v=2}
- return x}
+ x._v=3;return x}
 let D;
 try{D=fixDict(JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF))}catch(e){D=structuredClone(DEF)}
 
@@ -190,45 +203,53 @@ const F=[
  ['Opis',[['a','descPL','Opis (PL)','Personalizowany booklet bibułek z autorskim nadrukiem. Okładka i listki drukowane zgodnie z zatwierdzonym plikiem projektu. Booklety składane i pakowane w pełni automatycznie na linii pakującej.'],
   ['a','descEN','Opis (EN)','Printed booklet of rolling papers with custom artwork. Cover and leaves are printed per the approved artwork file. Booklets are assembled and packed fully automatically on the packing line.']]],
  ['Kluczowe parametry',[['t','k1','Listków / booklet','50'],['t','k2','Booklety / display','25'],['t','k3','Display / karton zbiorczy','12'],['t','k4','Kartony / paleta','37']]],
- ['Specyfikacja techniczna',[['t','format','Format (zamknięty)','108 × 44 mm'],['s','paper','Papier','p13'],['s','cover','Okładka','b250'],['s','printing','Druk','o40'],['s','gum','Klej / guma','arab'],['s','finishing','Wykończenie','matt'],['s','shelf','Trwałość','s36']]],
+ ['Specyfikacja techniczna',[['t','format','Format (zamknięty)','108 × 44 mm'],['s','paper','Papier','p13'],['s','gum','Klej / guma','arab'],['s','finishing','Wykończenie','matt']]],
  ['Przechowywanie / zatwierdzenie',[['s','storage','Warunki przechowywania','st1'],['t','apprv','Zatwierdził','Dariusz Łączek']]]
 ];
 const S={lang:'pl'},IMG={1:'',2:''},ST={},C={};
 F.forEach(([,fs])=>fs.forEach(f=>{if(f[0]==='t'||f[0]==='a')S[f[1]]=f[3];if(f[0]==='s')S[f[1]]=f[3]}));
+/* ===== Bloki karty (wg formularza Streamlit) ===== */
+const PR=(id,pl,en,dim)=>({id,pl,en,rows:[...(dim?[[id+'_dim','Wymiary','Dimensions']]:[]),[id+'_gram','Gramatura','Grammage','gram'],[id+'_zad','Zadruk','Print sides','zadruk'],[id+'_roz','Rozbarwienie','Colour separation','roz'],[id+'_druk','Druk (kombinacja maszynowa)','Press combination','press'],[id+'_lak','Folia / lakier – rodzaj','Film / varnish type','varn'],[id+'_front','Foliowanie / lakierowanie front','Film / varnish front','foil'],[id+'_tyl','Foliowanie / lakierowanie tył','Film / varnish back','foil'],[id+'_wyk','Numer wykrojnika','Die-cut no.']]});
+const BLOCKS=[
+ {id:'lf',pl:'Booklet – listki',en:'Booklet – leaves',rows:[['format','Format (zamknięty)','Format (closed)'],['paper','Papier','Paper','paper'],['bcol','Kolor papieru','Paper colour','bcolor'],['gum','Klej / guma','Gum','gum'],['finishing','Wykończenie','Finishing','finishing']]},
+ PR('bl','Kartonik bletki – druk','Booklet board – printing'),
+ PR('ok','Okładka – druk','Cover – printing'),
+ PR('br','Box – druk','Box – printing',1),
+ {id:'ft',pl:'Filtr – opis',en:'Filter – description',rows:[['ft_dim','Rozmiar / typ filtra','Filter size / type','fdim'],['ft_col','Kolor filtra','Filter colour','fcolor'],['ft_colx','Kolor (jeśli „Inny”)','Colour (if “Other”)'],['ft_perf','Ilość perforacji','Perforations','perf'],['ft_hperf','Dodatkowa perforacja pozioma','Additional horizontal perforation','yn'],['ft_leaves','Ilość listków','Number of leaves']]},
+ PR('af','Filtr – okładka / arkusz – druk','Filter cover / sheet – printing'),
+ {id:'ds',pl:'Display – druk',en:'Display – printing',rows:[['ds_dim','Wymiary','Dimensions'],['ds_type','Rodzaj druku','Print type','ptypes'],['ds_gram','Gramatura','Grammage','gram'],['ds_zad','Zadruk','Print sides','dprint'],['ds_roz','Rozbarwienie','Colour separation','roz'],['ds_lak','Folia / lakier – rodzaj','Film / varnish type','varn'],['ds_lakow','Foliowanie / lakierowanie','Film / varnish','foil'],['ds_wyk','Numer wykrojnika','Die-cut no.']]},
+ {id:'mc',pl:'Karton zbiorczy',en:'Master case',rows:[['mc_dim','Wymiary zewnętrzne','Outer dimensions'],['mc_type','Typ kartonu','Case type'],['mc_print','Nadruk / logo na kartonie','Printing / logo on case','yn'],['mc_note','Uwagi (naklejki itp.)','Notes (stickers etc.)']]}
+];
+const BLK={},INC={};
+BLOCKS.forEach(b=>b.rows.forEach(r=>{if(!(r[0] in S))S[r[0]]=''}));
+S.mc_print='yes';S.ds_lak='brak';
 /* ===== Szablony produktów ===== */
 S.tpl='booklet';
-const BK={};['ptype','ptypeEn','descPL','descEN','k1','k2','k3','k4','format','paper','cover','printing','gum','finishing','shelf'].forEach(k=>BK[k]=S[k]);
+const BK={};['ptype','ptypeEn','descPL','descEN','k1','k2','k3','k4','format','paper','gum','finishing'].forEach(k=>BK[k]=S[k]);
 const TPL={
  booklet:{name:'Booklet bibułek',def:BK,
   kpi:[L.k1,L.k2,L.k3,L.k4],
-  spec:[{k:'format',pl:'Format (zamknięty)',en:'Format (closed)'},{k:'paper',pl:'Papier',en:'Paper',dict:'paper'},{k:'cover',pl:'Okładka',en:'Cover',dict:'cover'},{k:'printing',pl:'Druk',en:'Printing',dict:'printing'},{k:'gum',pl:'Klej / guma',en:'Gum',dict:'gum'},{k:'finishing',pl:'Wykończenie',en:'Finishing',dict:'finishing'},{k:'shelf',pl:'Trwałość',en:'Shelf life',dict:'shelf'}],
+  blk:{lf:1,bl:1,ds:1,mc:1},
   steps:['feed','cut','asm','insp','disp','case'],rh:70},
  boxdisp:{name:'Box + Display (wzór: Medusa)',
   def:{ptype:'Box + display, 10 pack',ptypeEn:'Box + display, 10 pack',
    descPL:'Pudełko (box) z nadrukiem pakowane w display. Box i display drukowane offsetowo zgodnie z zatwierdzonym plikiem projektu. Displaye pakowane w karton zbiorczy, a kartony na paletę EUR zgodnie ze strukturą opakowań.',
    descEN:'Printed box packed in a display. Box and display are offset-printed per the approved artwork file. Displays are packed into master cases and cases onto EUR pallets according to the packaging structure.',
    k1:'[uzupełnij]',k2:'20',k3:'15',k4:'[uzupełnij]',
-   bx_dim:'123 × 109 × 56 mm',bx_paper:'210 g/m²',bx_print:'o40',bx_sides:'one',bx_color:'CMYK',bx_lak:'none',bx_foilf:'yes',bx_foilb:'yes',
-   ds_paper:'250 g/m²',ds_print:'o40',ds_color:'CMYK',ds_lak:'none',mc_dim:'262 × 234 × 296 mm',mc_type:'FEFCO 0201 · E-flute · 3-ply'},
+   br_gram:'210',br_zad:'Jednostronnie (C1)',br_roz:'CMYK',br_druk:'4/0',br_lak:'brak',br_front:'Tak',br_tyl:'Tak',ds_dim:'123 × 109 × 56 mm',ds_gram:'250',ds_zad:'4/0',ds_roz:'CMYK',ds_lak:'brak',mc_dim:'262 × 234 × 296 mm',mc_type:'FEFCO 0201 · E-flute · 3-ply'},
   kpi:[['Pudełek / display','Boxes / display'],['Display / karton zbiorczy','Displays / master case'],['Kartony / warstwa palety','Cases / pallet layer'],['Kartony / paleta','Cases / pallet']],
-  spec:[{k:'bx_dim',pl:'Display – wymiary (D × S × W)',en:'Display – dimensions (L × W × H)'},
-   {k:'bx_paper',pl:'Box – gramatura',en:'Box – grammage'},{k:'bx_print',pl:'Box – druk',en:'Box – printing',dict:'printing'},{k:'bx_sides',pl:'Box – zadruk',en:'Box – print sides',dict:'sides'},
-   {k:'bx_color',pl:'Box – rozbarwienie',en:'Box – colour separation'},{k:'bx_lak',pl:'Box – lakier',en:'Box – varnish',dict:'lak'},
-   {k:'bx_foilf',pl:'Box – foliowanie front',en:'Box – film lamination (front)',dict:'yn'},{k:'bx_foilb',pl:'Box – foliowanie tył',en:'Box – film lamination (back)',dict:'yn'},
-   {k:'ds_paper',pl:'Display – gramatura',en:'Display – grammage'},{k:'ds_print',pl:'Display – druk',en:'Display – printing',dict:'printing'},
-   {k:'ds_color',pl:'Display – rozbarwienie',en:'Display – colour separation'},{k:'ds_lak',pl:'Display – lakier',en:'Display – varnish',dict:'lak'},
-   {k:'mc_dim',pl:'Karton zbiorczy – wymiary zewn.',en:'Master case – outer dimensions'},{k:'mc_type',pl:'Karton zbiorczy – typ',en:'Master case – type'}],
+  blk:{br:1,ds:1,mc:1},
   steps:['bfeed','bdisp','dfilm','case','pal'],rh:50,
   comps:{bx:{on:true},db:{on:true,mass:'20.57 g'},dt:{on:true,mass:'0.6 g'},sf:{on:true,mass:'2.6 g'},mc:{on:true,mass:'275 g'},tp:{on:true,mass:'2.6 g'},ml:{on:true,mass:'0.85 g'},
    pl:{on:true,mass:'20 000 g'},bh:{on:true,mass:'450 g',qty:'1'},pb:{on:true,mass:'1 800 g',qty:'1'},lp:{on:true,mass:'305 g',qty:'5'},th:{on:true,mass:'450 g',qty:'1'},
    ps:{on:true,mass:'15 g',qty:'2'},sw:{on:true,mass:'700 g',qty:'1'},pt:{on:true,mass:'1.5 g',qty:'1'}}}
 };
-TPL.boxdisp.spec.forEach(r=>{if(!(r.k in S))S[r.k]=TPL.boxdisp.def[r.k]});
+Object.assign(BLK,TPL.booklet.blk);
 const T=()=>TPL[S.tpl]||TPL.booklet;
 function applyTpl(id){
  const t=TPL[id];if(!t)return;
  if(!confirm('Zastosować szablon „'+t.name+'”?\nPola specyfikacji, kluczowe parametry, opis, kroki procesu i komponenty zostaną ustawione na wartości szablonu. Dane dokumentu (nazwa, SKU, numer, dostawca) zostają.')){buildForm();return}
- S.tpl=id;Object.assign(S,t.def);
+ S.tpl=id;Object.assign(S,t.def);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,t.blk);
  D.steps.forEach(e=>{ST[e.id]=t.steps.includes(e.id)});
  D.comps.forEach(e=>{const o=t.comps?(t.comps[e.id]||{}):{};
   C[e.id]={on:t.comps?!!o.on:e.on,dim:o.dim!==undefined?o.dim:e.dim,mass:o.mass!==undefined?o.mass:e.mass,qty:o.qty!==undefined?o.qty:e.qty}});
@@ -243,7 +264,7 @@ function buildForm(){
  F.forEach(([sec,fs0],i)=>{
   let fs=fs0;
   if(sec==='Kluczowe parametry')fs=fs0.map((f,j)=>[f[0],f[1],T().kpi[j][0],f[3]]);
-  if(sec==='Specyfikacja techniczna')fs=T().spec.map(r=>r.dict?['s',r.k,r.pl,'',r.dict]:['t',r.k,r.pl,'']);
+  if(sec==='Specyfikacja techniczna')fs=[];
   h+=`<h2>${sec}</h2>`;
   fs.forEach(f=>{
    if(f[0]==='t')h+=`<label>${f[2]}</label><input type="text" data-id="${f[1]}" value="${esc(S[f[1]])}">`;
@@ -252,6 +273,10 @@ function buildForm(){
    if(f[0]==='img')h+=`<label>${f[2]}</label><input type="file" accept="image/*" data-img="${f[1]}">`;
   });
   if(sec==='Specyfikacja techniczna'){
+   h+=`<div class="hint">Bloki karty – zaznacz sekcje, które mają trafić do dokumentu. Przy każdym polu możesz je wyłączyć.</div>`+BLOCKS.map(b=>`<label class="ck"><input type="checkbox" data-blk="${b.id}" ${BLK[b.id]?'checked':''}><b>${esc(b.pl)}</b></label>`).join('')+BLOCKS.filter(b=>BLK[b.id]).map(b=>`<h2>${esc(b.pl)}</h2>`+b.rows.map(r=>{const k=r[0];let inp;
+    if(r[3]){if(!(D[r[3]]||[]).some(e=>e.id===S[k]))S[k]=(D[r[3]][0]||{}).id;inp=`<select data-id="${k}">${selOpts(r[3],S[k])}</select>`}
+    else inp=`<input type="text" data-id="${k}" value="${esc(S[k])}">`;
+    return `<label class="ck"><input type="checkbox" data-inc="${k}" ${INC[k]!==false?'checked':''}>${esc(r[1])}</label>${inp}`}).join('')).join('');
    h+=`<h2>Proces pakowania (kroki ze słownika)</h2>`+D.steps.map(e=>`<label class="ck"><input type="checkbox" data-step="${esc(e.id)}" ${ST[e.id]?'checked':''}>${esc(e.pl)} / ${esc(e.en)}</label>`).join('');
    h+=`<h2>Struktura opakowań (komponenty ze słownika)</h2><div class="hint">Zaznacz element, uzupełnij wymiary | masa | ilość</div>`+
     D.comps.map(e=>{const c=C[e.id];return `<div class="cp"><label class="ck"><input type="checkbox" data-cp="${esc(e.id)}" data-k="on" ${c.on?'checked':''}>${esc(e.pl)} / ${esc(e.en)} <span class="hint">${esc(e.mat)}</span></label>
@@ -263,6 +288,8 @@ function buildForm(){
 function onEdit(e){
  const t=e.target,d=t.dataset;
  if(d.tpl!==undefined){applyTpl(t.value);return}
+ if(d.inc!==undefined){INC[d.inc]=t.checked;render();return}
+ if(d.blk!==undefined){BLK[d.blk]=t.checked;buildForm();render();return}
  if(d.id)S[d.id]=t.value;
  else if(d.step)ST[d.step]=t.checked;
  else if(d.cp)C[d.cp][d.k]=d.k==='on'?t.checked:t.value;
@@ -285,7 +312,7 @@ function render(){
  const meta=[['prod',v('product')],['sku',v('sku')+' / '+v('ean')],['client',v('client')],['docno',v('docno')],['ver',v('ver')],['date',v('date')],['fname',v('fname')],['fver',v('fver')]]
   .map(([k,x])=>`<div><b>${l(k)}</b><span>${x}</span></div>`).join('');
  const kpis=['k1','k2','k3','k4'].map((k,i)=>`<div class="kpi"><small>${esc(B(T().kpi[i][0],T().kpi[i][1]))}</small><strong>${v(k)}</strong></div>`).join('');
- const specRows=T().spec.map(r=>`<tr><td style="width:36%">${esc(B(r.pl,r.en))}</td><td>${r.dict?nm(D[r.dict],S[r.k]):v(r.k)}</td></tr>`).join('');
+ const specHtml=BLOCKS.filter(b=>BLK[b.id]).map(b=>{const rs=b.rows.filter(r=>INC[r[0]]!==false&&!(r[0]==='ft_colx'&&S.ft_col!=='Inny')&&String(S[r[0]]??'').trim()!=='');return rs.length?`<table><tr><th colspan="2">${esc(B(b.pl,b.en))}</th></tr>`+rs.map(r=>`<tr><td style="width:44%">${esc(B(r[1],r[2]))}</td><td>${r[3]?nm(D[r[3]],S[r[0]]):esc(S[r[0]])}</td></tr>`).join('')+'</table>':''}).join('');
  const steps=D.steps.filter(e=>ST[e.id]).map((e,i)=>{
   const d=S.lang==='pl'?esc(e.dpl):S.lang==='en'?esc(e.den):`${esc(e.dpl)}<br><i>${esc(e.den)}</i>`;
   return `<div class="step"><i>${i+1}</i><b>${esc(B(e.pl,e.en))}</b><span>${d}</span></div>`}).join('');
@@ -310,8 +337,8 @@ function render(){
  <div class="page">${head()}
   <div class="title" style="font-size:17px">${l('spec')}</div>
   <div class="sub">${v('product')} · ${v('sku')} · v${v('ver')}</div>
-  <h3>${l('render')}</h3>${imgbox(2,T().rh||70,'Render')}
-  <h3>${l('spec')}</h3><table>${specRows}</table>
+  <h3>${l('render')}</h3>${imgbox(2,Math.max(26,(T().rh||70)-Math.max(0,BLOCKS.filter(b=>BLK[b.id]).length-3)*9),'Render')}
+  <h3>${l('spec')}</h3><div class="sg">${specHtml}</div>
   <h3>${l('proc')}</h3><div class="steps">${steps}</div>
   ${foot(2)}</div>
  <div class="page">${head()}
@@ -337,14 +364,21 @@ $('lay').onchange=()=>{document.documentElement.style.setProperty('--ew',$('lay'
 
 const DC=[
  ['paper','Papier',[['pl','Nazwa PL'],['en','Nazwa EN']]],
- ['cover','Okładka',[['pl','Nazwa PL'],['en','Nazwa EN']]],
- ['printing','Druk',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['gum','Klej / guma',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['finishing','Wykończenie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
- ['shelf','Trwałość',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['yn','Tak / Nie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
- ['lak','Lakier',[['pl','Nazwa PL'],['en','Nazwa EN']]],
- ['sides','Zadruk (strony)',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['gram','Gramatury',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['zadruk','Zadruk (strony)',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['roz','Rozbarwienie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['press','Kombinacje maszynowe',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['varn','Lakiery / folie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['foil','Opcje foliowania',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['perf','Perforacje',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['dprint','Zadruk display',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['ptypes','Rodzaje druku',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['fcolor','Kolory filtrów',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['fdim','Rozmiary filtrów',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['bcolor','Kolory papieru',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['storage','Przechowywanie',[['pl','Tekst PL','a'],['en','Tekst EN','a']]],
  ['levels','Poziomy opakowań',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['steps','Kroki procesu pakowania',[['pl','Nazwa PL'],['en','Nazwa EN'],['dpl','Opis PL','a'],['den','Opis EN','a']]],
@@ -440,7 +474,7 @@ async function sbSaveCard(){if(!ready){alert('Brak połączenia z Supabase.');re
   const L=S.lang.toUpperCase(),path=`${user.id}/${curDoc}/${baseName()}_${L}.pdf`;
   const pdf=await pdfBlob();const up=await bk().upload(path,pdf,{upsert:true,contentType:'application/pdf'});if(up.error)throw up.error;
   if(curPdfs[L]&&curPdfs[L]!==path)trash.push(curPdfs[L]);curPdfs[L]=path;
-  const data={v:2,saved:new Date().toISOString(),S:{...S},ST:{...ST},C:JSON.parse(JSON.stringify(C)),IMG:{1:IMGREF[1]||'',2:IMGREF[2]||''},pdfs:{...curPdfs}};
+  const data={v:2,saved:new Date().toISOString(),S:{...S},ST:{...ST},C:JSON.parse(JSON.stringify(C)),BLK:{...BLK},INC:{...INC},IMG:{1:IMGREF[1]||'',2:IMGREF[2]||''},pdfs:{...curPdfs}};
   const name=`${S.product} · ${S.docno} v${S.ver}`;
   const r=await sb.from(T_DOC).upsert({id:curDoc,owner_id:user.id,name,data,updated_at:new Date().toISOString()},{onConflict:'id'});if(r.error)throw r.error;
   if(trash.length){await bk().remove(trash);trash=[]}
@@ -459,7 +493,7 @@ $('cards').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(
   if(a==='pdf'){const {data,error}=await bk().createSignedUrl(t.dataset.p,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
   if(a==='load'){const {data,error}=await sb.from(T_DOC).select('id,data').eq('id',t.dataset.id).single();if(error)throw error;const x=data.data;
    stat('Wczytuję kartę…');trash=[];
-   Object.assign(S,x.S);S.tpl=(x.S&&TPL[x.S.tpl])?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);
+   Object.assign(S,x.S);S.tpl=(x.S&&TPL[x.S.tpl])?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,x.BLK||TPL[S.tpl].blk);Object.keys(INC).forEach(k=>delete INC[k]);Object.assign(INC,x.INC||{});
    curDoc=data.id;curPdfs={...(x.pdfs||{})};
    for(const n of [1,2]){IMGREF[n]=(x.IMG&&x.IMG[n])||null;IMG[n]=IMGREF[n]?await refToDataUrl(IMGREF[n]):''}
    $('lang').value=S.lang;buildForm();render();tab(1);stat('Wczytano kartę: '+S.product)}
