@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TDS Generator – Emburn</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{--navy:#1f3f6e;--blue:#2f6db5;--band:#e3edf7;--bg:#f5f8fc;--txt:#5b6b82;--line:#c9d6e6;--ew:40%}
+*{box-sizing:border-box}
+body{margin:0;font-family:Roboto,Arial,sans-serif;background:#dfe6ef;color:var(--navy)}
+#app{display:flex;height:100vh}
+#editor{width:var(--ew);flex:none;background:#fff;overflow-y:auto;border-right:1px solid var(--line);padding:0 16px 30px}
+#bar{position:sticky;top:0;background:#fff;padding:12px 0 8px;z-index:5;border-bottom:1px solid var(--line)}
+#bar h1{font-size:17px;margin:0 0 8px}
+.row{display:flex;gap:6px;margin-bottom:6px}
+.row>*{flex:1}
+.tabs button{background:var(--band);color:var(--navy)}
+.tabs button.on{background:var(--navy);color:#fff}
+h2{font-size:12px;margin:18px 0 4px;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);padding-bottom:3px}
+label{display:block;font-size:11px;color:var(--txt);margin:8px 0 2px}
+label.ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--navy);margin:4px 0}
+input[type=text],textarea,select{width:100%;font:13px Roboto,Arial;padding:6px 8px;border:1px solid var(--line);border-radius:4px;color:var(--navy);background:#fff}
+textarea{min-height:70px;resize:vertical}
+.dc{background:var(--bg);border-left:3px solid var(--blue);padding:6px 10px 10px;margin:8px 0}
+.dh{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--txt)}
+.dh button{padding:2px 8px;background:var(--band);color:var(--navy);margin-left:3px}
+.dh button.x{background:#f3d9d9;color:#a33}
+.dc textarea{min-height:44px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.hint{font-size:10px;color:var(--txt);margin-top:2px}
+.cp{background:var(--bg);padding:4px 8px 8px;margin:6px 0;border-left:3px solid var(--line)}
+.g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px}
+.g3 input{font-size:11px;padding:4px 6px}
+button{padding:8px;border:0;border-radius:4px;background:var(--blue);color:#fff;font:500 12px Roboto;cursor:pointer}
+button.alt{background:var(--navy)}
+#preview{flex:1;min-width:0;padding:16px;overflow:auto}
+#pages{width:210mm;transform-origin:top left}
+.page{width:210mm;height:296.5mm;background:#fff;margin:0 0 16px;position:relative;overflow:hidden;padding:12mm 14mm 0;box-shadow:0 2px 10px #0003;page-break-after:always}
+.page:last-child{page-break-after:auto}
+.top{display:flex;justify-content:space-between;font-size:8.5px;font-weight:500;letter-spacing:.03em}
+.top .brand{font-weight:700;letter-spacing:.12em}
+.title{margin:7mm 0 2mm;font-size:21px;font-weight:700;text-transform:uppercase}
+.sub{font-size:10px;color:var(--txt);margin-bottom:4mm}
+.meta{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-bottom:0;font-size:9px;margin-bottom:4mm}
+.meta div{padding:3px 8px;border-bottom:1px solid var(--line);display:flex;gap:6px}
+.meta div:nth-child(odd){border-right:1px solid var(--line)}
+.meta b{color:var(--txt);font-weight:500;min-width:92px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin:4mm 0}
+.kpi{background:var(--bg);border-top:3px solid var(--blue);padding:6px 8px}
+.kpi small{display:block;font-size:7px;font-weight:700;color:var(--txt);text-transform:uppercase;letter-spacing:.04em;min-height:16px}
+.kpi strong{font-size:16px}
+h3{font-size:11px;margin:4mm 0 2mm;padding:4px 0 4px 8px;border-left:3px solid var(--blue);background:var(--band);text-transform:uppercase}
+.imgbox{background:var(--bg);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--txt);font-size:10px;overflow:hidden}
+.imgbox img{max-width:100%;max-height:100%;object-fit:contain}
+p.d{font-size:9px;line-height:1.5;color:var(--txt);margin:0 0 3px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:8.5px}
+th{background:var(--navy);color:#fff;text-align:left;padding:4px 6px;font-weight:500;font-size:7.5px;text-transform:uppercase}
+td{padding:4px 6px;border-bottom:1px solid var(--line);color:var(--txt);vertical-align:top}
+tr:nth-child(even) td{background:var(--bg)}
+td:first-child{color:var(--navy);font-weight:500}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm 3mm;padding-top:3px}
+.step{border:1.5px solid var(--blue);padding:7px 8px 6px;position:relative}
+.step i{position:absolute;top:-8px;left:8px;background:var(--blue);color:#fff;font-style:normal;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px}
+.step b{display:block;font-size:9px;margin:2px 0;color:var(--navy)}
+.step span{font-size:8px;color:var(--txt);line-height:1.35}
+.flow{display:flex;gap:2mm;margin-bottom:3mm}
+.lvl{flex:1;border:1.5px solid var(--blue);text-align:center;padding:7px 3px;font-size:8.5px;font-weight:700}
+.ar{align-self:center;color:var(--blue);font-weight:700}
+.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6mm;margin-top:8mm;font-size:8.5px;color:var(--txt)}
+.sign div{border-top:1px solid var(--navy);padding-top:3px}
+.foot{position:absolute;left:14mm;right:14mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8px;color:var(--txt);border-top:1px solid var(--line);padding-top:4px}
+@media print{
+ @page{size:A4;margin:0}
+ body{background:#fff}#editor{display:none}#app{display:block;height:auto}#preview{padding:0;overflow:visible}
+ #pages{transform:none!important}.page{margin:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="editor">
+ <div id="bar">
+  <h1>TDS Generator</h1>
+  <div class="row">
+   <select id="lang"><option value="pl">Język TDS: PL</option><option value="en">Język TDS: EN</option><option value="both">Język TDS: PL / EN</option></select>
+   <select id="lay"><option value="30%">Podział 30 / 70</option><option value="40%" selected>Podział 40 / 60</option></select>
+  </div>
+  <div class="row"><button onclick="makePdf()">Pobierz PDF</button><button class="alt" onclick="window.print()">Drukuj</button></div>
+  <div class="row tabs"><button id="t1" class="on" onclick="tab(1)">Formularz</button><button id="t2" onclick="tab(2)">Słownik</button></div>
+ </div>
+ <div id="form"></div>
+ <div id="dictbox" style="display:none">
+  <div class="hint" style="margin:8px 0">Słownik zasila listy wyboru, kroki procesu i komponenty opakowań. Zmiany zapisują się automatycznie w tej przeglądarce i od razu działają w formularzu.</div>
+  <label>Kategoria</label><select id="dcat"></select>
+  <div id="dictui"></div>
+  <button style="width:100%;margin:10px 0" onclick="dAdd()">+ Dodaj pozycję</button>
+  <div class="row"><button class="alt" onclick="dExport()">Eksport (kopia)</button><button class="alt" onclick="$('dimp').click()">Import</button><button class="alt" onclick="resetDict()">Domyślny</button></div>
+  <input type="file" id="dimp" accept=".json" style="display:none">
+ </div>
+</div>
+<div id="preview"><div id="pages"></div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const O=(id,pl,en)=>({id,pl,en});
+const DEF={
+ paper:[O('p13','Biały 13 g/m², FSC','White 13 gsm, FSC'),O('p14','Biały 14 g/m²','White 14 gsm'),O('p16','Bielony 16 g/m²','Bleached 16 gsm'),O('rice','Papier ryżowy 12 g/m²','Rice paper 12 gsm')],
+ cover:[O('b250','Karton powlekany 250 g/m²','Coated board 250 gsm'),O('b300','Karton powlekany 300 g/m²','Coated board 300 gsm'),O('kraft','Kraft 220 g/m²','Kraft 220 gsm')],
+ printing:[O('o40','Offset 4+0 CMYK','Offset 4+0 CMYK'),O('o41','Offset 4+1 (CMYK + Pantone)','Offset 4+1 (CMYK + Pantone)'),O('flex','Fleksografia','Flexography'),O('dig','Druk cyfrowy','Digital print')],
+ gum:[O('arab','Naturalna guma arabska','Natural gum arabic'),O('syn','Klej syntetyczny','Synthetic adhesive'),O('none','Bez gumy','Ungummed')],
+ finishing:[O('matt','Lakier matowy','Matt varnish'),O('gloss','Lakier błyszczący','Gloss varnish'),O('soft','Soft-touch','Soft-touch'),O('none','Brak','None')],
+ shelf:[O('s36','36 miesięcy','36 months'),O('s24','24 miesiące','24 months'),O('s48','48 miesięcy','48 months')],
+ storage:[O('st1','Przechowywać w suchym miejscu, 15–25 °C, wilgotność 40–60%, z dala od światła słonecznego. Nie piętrzyć więcej niż 2 palet.','Store dry at 15–25 °C, RH 40–60%, away from direct sunlight. Do not stack more than 2 pallets.'),
+          O('st2','Chronić przed wilgocią i zapachami. Przechowywać w oryginalnym opakowaniu.','Protect from moisture and strong odours. Keep in original packaging.')],
+ levels:[O('product','Produkt','Product'),O('display','Display','Display'),O('master','Karton zbiorczy','Master case'),O('pallet','Paleta','Pallet')],
+ steps:[
+  {id:'feed',pl:'Podawanie',en:'Feeding',dpl:'Rolki papieru podawane na automatyczną linię bookletów.',den:'Paper reels fed to the automatic booklet line.'},
+  {id:'cut',pl:'Cięcie i klejenie',en:'Cutting & gumming',dpl:'Cięcie listków do formatu, nanoszenie gumy.',den:'Leaves cut to format, gum applied.'},
+  {id:'asm',pl:'Montaż',en:'Assembly',dpl:'Układanie listków i zszywanie w okładce.',den:'Leaves stacked and stapled into the cover.'},
+  {id:'insp',pl:'Kontrola',en:'Inspection',dpl:'Kontrola wizyjna nadruku i liczby listków.',den:'Inline vision check of print and leaf count.'},
+  {id:'disp',pl:'Pakowanie w display',en:'Display packing',dpl:'Automatyczne ładowanie bookletów do display.',den:'Booklets loaded into displays automatically.'},
+  {id:'case',pl:'Karton zbiorczy',en:'Master case',dpl:'Pakowanie display, zaklejanie i etykietowanie kartonu.',den:'Displays packed, case sealed and labelled.'}],
+ comps:[
+  {id:'bk',level:'product',pl:'Booklet bibułek',en:'Rolling paper booklet',mat:'Paper',dim:'108×44×6 mm',mass:'4.2 g',qty:'1',on:true},
+  {id:'db',level:'display',pl:'Pusty display',en:'Empty display',mat:'Paper – PAP 21',dim:'',mass:'75.8 g',qty:'1',on:true},
+  {id:'sf',level:'display',pl:'Folia termokurczliwa',en:'Display shrink film',mat:'Plastic – POF',dim:'',mass:'2.6 g',qty:'1',on:true},
+  {id:'mc',level:'master',pl:'Karton zbiorczy',en:'Master case',mat:'Paper – PAP 20',dim:'',mass:'214 g',qty:'1',on:true},
+  {id:'tp',level:'master',pl:'Taśma zamykająca',en:'Sealing tape',mat:'Plastic – PE',dim:'',mass:'2.6 g',qty:'1',on:true},
+  {id:'ml',level:'master',pl:'Etykieta kartonu',en:'Master case label',mat:'Paper – PAP 22',dim:'',mass:'0.85 g',qty:'1',on:true},
+  {id:'pl',level:'pallet',pl:'Paleta drewniana',en:'Wooden pallet',mat:'Wood – FOR50',dim:'1200×800 mm',mass:'15 000 g',qty:'1',on:true},
+  {id:'bh',level:'pallet',pl:'Kaptur dolny',en:'Bottom hood film',mat:'Plastic – POF',dim:'',mass:'450 g',qty:'1',on:false},
+  {id:'pb',level:'pallet',pl:'Płyta wiórowa',en:'Particleboard sheet',mat:'Wood – FOR50',dim:'',mass:'1 800 g',qty:'2',on:false},
+  {id:'lp',level:'pallet',pl:'Przekładki',en:'Layer pads',mat:'Paper – PAP 20',dim:'',mass:'305 g',qty:'2',on:false},
+  {id:'th',level:'pallet',pl:'Kaptur górny',en:'Top hood film',mat:'Plastic – POF',dim:'',mass:'450 g',qty:'1',on:false},
+  {id:'ps',level:'pallet',pl:'Taśma wiążąca',en:'Pallet strapping tape',mat:'Plastic – PP 05',dim:'',mass:'15 g',qty:'2',on:false},
+  {id:'sw',level:'pallet',pl:'Folia stretch',en:'Stretch film',mat:'Plastic – LDPE 04',dim:'',mass:'840 g',qty:'1',on:true},
+  {id:'pt',level:'pallet',pl:'Etykieta palety',en:'Pallet label',mat:'Paper – PAP 22',dim:'',mass:'1.5 g',qty:'1',on:true}]
+};
+let D;
+try{D=JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF)}catch(e){D=structuredClone(DEF)}
+
+/* etykiety dokumentu [PL, EN] */
+const L={title:['KARTA TECHNICZNA PRODUKTU','TECHNICAL DATA SHEET'],prod:['Produkt','Product'],sku:['SKU / EAN','SKU / EAN'],client:['Klient / marka','Client / brand'],
+ docno:['Nr dokumentu','Document no.'],ver:['Wersja dokumentu','Doc. version'],date:['Data wydania','Issue date'],fname:['Plik projektu','Artwork file'],fver:['Wersja pliku','File version'],
+ art:['Projekt graficzny','Artwork preview'],desc:['Opis','Description'],sup:['Dostawca / producent','Supplier / manufacturer'],mats:['Dostawcy materiałów','Material suppliers'],
+ spec:['Specyfikacja techniczna','Product specification'],render:['Render produktu','Product render'],proc:['Proces pakowania maszynowego','Automatic packing process'],
+ pstruct:['Struktura opakowań','Packaging structure'],flowsub:['Produkt → display → karton zbiorczy → paleta','Product → display → master case → pallet'],
+ comps:['Komponenty opakowania','Packaging components'],stor:['Przechowywanie','Storage'],level:['Poziom','Level'],comp:['Element','Component'],mat:['Materiał','Material'],
+ dim:['Wymiary','Dimensions'],mass:['Masa','Mass'],qty:['Ilość','Qty'],page:['STRONA','PAGE'],conf:['DOKUMENT POUFNY','CONFIDENTIAL DOCUMENT'],
+ issued:['Wystawił','Issued by'],appr:['Zatwierdził','Approved'],
+ k1:['Listków / booklet','Leaves / booklet'],k2:['Booklety / display','Booklets / display'],k3:['Display / karton','Displays / master case'],k4:['Kartony / paleta','Cases / pallet'],
+ format:['Format (zamknięty)','Format (closed)'],paper:['Papier','Paper'],cover:['Okładka','Cover'],printing:['Druk','Printing'],gum:['Klej / guma','Gum'],finishing:['Wykończenie','Finishing'],shelf:['Trwałość','Shelf life']};
+
+/* konfiguracja formularza */
+const F=[
+ ['Dokument',[['t','product','Nazwa produktu','BEUZ Booklet Rolling Papers – Skull'],['t','ptype','Typ produktu (podtytuł PL)','Personalizowany booklet bibułek, king size slim'],['t','ptypeEn','Typ produktu (podtytuł EN)','Printed & personalised booklet, king size slim'],
+  ['t','sku','SKU','BEUZ-BK-01'],['t','ean','EAN','0000000000000'],['t','client','Klient / marka','SAS BRP'],['t','docno','Nr dokumentu','TDS/BEUZ-BK-01/2026'],['t','ver','Wersja dokumentu','1.0'],['t','date','Data wydania','2026-11-27'],
+  ['t','fname','Nazwa pliku projektu','BEUZ_BK_Skull_v3_final.pdf'],['t','fver','Wersja pliku projektu','v3 (2026-11-20)']]],
+ ['Dostawca',[['t','sup','Nazwa','Emburn Tobacco s.c.'],['t','supadr','Adres','Myśliwska 100, 42-400 Zawiercie, PL'],['t','supid','NIP / kontakt','NIP 649-222-19-15 · info@emburn.pl'],['t','matsup','Dostawcy materiałów (papier, druk)','Papier: [uzupełnij] · Druk: [uzupełnij]']]],
+ ['Obrazy',[['img','1','Strona 1 – PNG projektu'],['img','2','Strona 2 – render / zdjęcie']]],
+ ['Opis',[['a','descPL','Opis (PL)','Personalizowany booklet bibułek z autorskim nadrukiem. Okładka i listki drukowane zgodnie z zatwierdzonym plikiem projektu. Booklety składane i pakowane w pełni automatycznie na linii pakującej.'],
+  ['a','descEN','Opis (EN)','Printed booklet of rolling papers with custom artwork. Cover and leaves are printed per the approved artwork file. Booklets are assembled and packed fully automatically on the packing line.']]],
+ ['Kluczowe parametry',[['t','k1','Listków / booklet','50'],['t','k2','Booklety / display','25'],['t','k3','Display / karton zbiorczy','12'],['t','k4','Kartony / paleta','37']]],
+ ['Specyfikacja techniczna',[['t','format','Format (zamknięty)','108 × 44 mm'],['s','paper','Papier','p13'],['s','cover','Okładka','b250'],['s','printing','Druk','o40'],['s','gum','Klej / guma','arab'],['s','finishing','Wykończenie','matt'],['s','shelf','Trwałość','s36']]],
+ ['Przechowywanie / zatwierdzenie',[['s','storage','Warunki przechowywania','st1'],['t','apprv','Zatwierdził','Dariusz Łączek']]]
+];
+const S={lang:'pl'},IMG={1:'',2:''},ST={},C={};
+F.forEach(([,fs])=>fs.forEach(f=>{if(f[0]==='t'||f[0]==='a')S[f[1]]=f[3];if(f[0]==='s')S[f[1]]=f[3]}));
+const selOpts=(k,v)=>(D[k]||[]).map(e=>`<option value="${esc(e.id)}" ${e.id===v?'selected':''}>${esc(e.pl)} / ${esc(e.en)}</option>`).join('');
+
+function buildForm(){
+ D.steps.forEach(e=>{if(!(e.id in ST))ST[e.id]=true});
+ D.comps.forEach(e=>{if(!C[e.id])C[e.id]={on:e.on,dim:e.dim,mass:e.mass,qty:e.qty}});
+ let h='';
+ F.forEach(([sec,fs],i)=>{
+  h+=`<h2>${sec}</h2>`;
+  fs.forEach(f=>{
+   if(f[0]==='t')h+=`<label>${f[2]}</label><input type="text" data-id="${f[1]}" value="${esc(S[f[1]])}">`;
+   if(f[0]==='a')h+=`<label>${f[2]}</label><textarea data-id="${f[1]}">${esc(S[f[1]])}</textarea>`;
+   if(f[0]==='s'){if(!(D[f[1]]||[]).some(e=>e.id===S[f[1]]))S[f[1]]=(D[f[1]][0]||{}).id;h+=`<label>${f[2]}</label><select data-id="${f[1]}">${selOpts(f[1],S[f[1]])}</select>`}
+   if(f[0]==='img')h+=`<label>${f[2]}</label><input type="file" accept="image/*" data-img="${f[1]}">`;
+  });
+  if(sec==='Specyfikacja techniczna'){
+   h+=`<h2>Proces pakowania (kroki ze słownika)</h2>`+D.steps.map(e=>`<label class="ck"><input type="checkbox" data-step="${esc(e.id)}" ${ST[e.id]?'checked':''}>${esc(e.pl)} / ${esc(e.en)}</label>`).join('');
+   h+=`<h2>Struktura opakowań (komponenty ze słownika)</h2><div class="hint">Zaznacz element, uzupełnij wymiary | masa | ilość</div>`+
+    D.comps.map(e=>{const c=C[e.id];return `<div class="cp"><label class="ck"><input type="checkbox" data-cp="${esc(e.id)}" data-k="on" ${c.on?'checked':''}>${esc(e.pl)} / ${esc(e.en)} <span class="hint">${esc(e.mat)}</span></label>
+     <div class="g3"><input type="text" data-cp="${esc(e.id)}" data-k="dim" value="${esc(c.dim)}" placeholder="wymiary"><input type="text" data-cp="${esc(e.id)}" data-k="mass" value="${esc(c.mass)}" placeholder="masa"><input type="text" data-cp="${esc(e.id)}" data-k="qty" value="${esc(c.qty)}" placeholder="ilość"></div></div>`}).join('');
+  }
+ });
+ $('form').innerHTML=h;
+}
+function onEdit(e){
+ const t=e.target,d=t.dataset;
+ if(d.id)S[d.id]=t.value;
+ else if(d.step)ST[d.step]=t.checked;
+ else if(d.cp)C[d.cp][d.k]=d.k==='on'?t.checked:t.value;
+ else if(d.img&&t.files[0]){const r=new FileReader();r.onload=()=>{IMG[d.img]=r.result;render()};r.readAsDataURL(t.files[0]);return}
+ render();
+}
+$('form').addEventListener('input',onEdit);$('form').addEventListener('change',onEdit);
+
+const B=(pl,en)=>S.lang==='pl'?pl:S.lang==='en'?en:`${pl} / ${en}`;
+const l=k=>esc(B(L[k][0],L[k][1]));
+const nm=(list,id,k='')=>{const e=(list||[]).find(x=>x.id===id);return e?esc(B(e.pl,e.en)):''};
+const byId=(list,id)=>(list||[]).find(x=>x.id===id)||{};
+const imgbox=(n,h,lab)=>`<div class="imgbox" style="height:${h}mm">${IMG[n]?`<img src="${IMG[n]}">`:lab}</div>`;
+const head=()=>`<div class="top"><span class="brand">EMBURN</span><span>${l('title').replace(' / ',' / ')}</span></div>`;
+const foot=n=>`<div class="foot"><span>Production Management System - Emburn</span><span>${l('conf')} • ${l('page')} ${n} / 3</span></div>`;
+
+function render(){
+ S.lang=$('lang').value;
+ const v=k=>esc(S[k]);
+ const meta=[['prod',v('product')],['sku',v('sku')+' / '+v('ean')],['client',v('client')],['docno',v('docno')],['ver',v('ver')],['date',v('date')],['fname',v('fname')],['fver',v('fver')]]
+  .map(([k,x])=>`<div><b>${l(k)}</b><span>${x}</span></div>`).join('');
+ const kpis=['k1','k2','k3','k4'].map(k=>`<div class="kpi"><small>${l(k)}</small><strong>${v(k)}</strong></div>`).join('');
+ const specRows=[['format',v('format')],...['paper','cover','printing','gum','finishing','shelf'].map(k=>[k,nm(D[k],S[k])])]
+  .map(([k,x])=>`<tr><td style="width:36%">${l(k)}</td><td>${x}</td></tr>`).join('');
+ const steps=D.steps.filter(e=>ST[e.id]).map((e,i)=>{
+  const d=S.lang==='pl'?esc(e.dpl):S.lang==='en'?esc(e.den):`${esc(e.dpl)}<br><i>${esc(e.den)}</i>`;
+  return `<div class="step"><i>${i+1}</i><b>${esc(B(e.pl,e.en))}</b><span>${d}</span></div>`}).join('');
+ const act=D.comps.filter(e=>C[e.id]&&C[e.id].on);
+ const lv=D.levels.filter(x=>act.some(c=>c.level===x.id));
+ const flow=lv.map((x,i)=>`<div class="lvl">${esc(B(x.pl,x.en))}</div>`+(i<lv.length-1?'<div class="ar">›</div>':'')).join('');
+ const ptab=act.map(e=>{const c=C[e.id];return `<tr><td>${nm(D.levels,e.level)}</td><td>${esc(B(e.pl,e.en))}</td><td>${esc(e.mat)}</td><td>${esc(c.dim)}</td><td>${esc(c.mass)}</td><td>${esc(c.qty)}</td></tr>`}).join('');
+ const par=(pl,en)=>S.lang==='pl'?`<p class="d">${esc(pl)}</p>`:S.lang==='en'?`<p class="d">${esc(en)}</p>`:`<p class="d">${esc(pl)}</p><p class="d"><i>${esc(en)}</i></p>`;
+ const st=byId(D.storage,S.storage);
+ const sub=esc(B(S.ptype,S.ptypeEn));
+ $('pages').innerHTML=`
+ <div class="page">${head()}
+  <div class="title">${l('title')}</div>
+  <div class="sub">${v('product')} — ${sub}</div>
+  <div class="meta">${meta}</div>
+  <h3>${l('art')}</h3>${imgbox(1,92,'PNG')}
+  <div class="kpis">${kpis}</div>
+  <h3>${l('desc')}</h3>${par(S.descPL,S.descEN)}
+  <h3>${l('sup')}</h3>
+  <p class="d"><b style="color:var(--navy)">${v('sup')}</b>\n${v('supadr')}\n${v('supid')}</p><p class="d"><b style="color:var(--navy)">${l('mats')}:</b> ${v('matsup')}</p>
+  ${foot(1)}</div>
+ <div class="page">${head()}
+  <div class="title" style="font-size:17px">${l('spec')}</div>
+  <div class="sub">${v('product')} · ${v('sku')} · v${v('ver')}</div>
+  <h3>${l('render')}</h3>${imgbox(2,70,'Render')}
+  <h3>${l('spec')}</h3><table>${specRows}</table>
+  <h3>${l('proc')}</h3><div class="steps">${steps}</div>
+  ${foot(2)}</div>
+ <div class="page">${head()}
+  <div class="title" style="font-size:17px">${l('pstruct')}</div>
+  <div class="sub">${l('flowsub')}</div>
+  <div class="flow">${flow}</div>
+  <h3>${l('comps')}</h3>
+  <table><tr><th>${l('level')}</th><th>${l('comp')}</th><th>${l('mat')}</th><th>${l('dim')}</th><th>${l('mass')}</th><th>${l('qty')}</th></tr>${ptab}</table>
+  <h3>${l('stor')}</h3>${par(st.pl||'',st.en||'')}
+  <div class="sign"><div>${l('issued')}: ${v('sup')}</div><div>${l('appr')}: ${v('apprv')}</div><div>${l('date')}: ${v('date')}</div></div>
+  ${foot(3)}</div>`;
+ fit();
+}
+function fit(){
+ const w=$('preview').clientWidth-32,pw=210*96/25.4,s=Math.min(1.6,Math.max(.3,w/pw));
+ $('pages').style.transform=`scale(${s})`;
+ $('pages').style.height=(3*(296.5*96/25.4+16)*s)+'px';
+ $('pages').style.marginBottom='0';
+}
+new ResizeObserver(fit).observe($('preview'));
+$('lang').onchange=render;
+$('lay').onchange=()=>{document.documentElement.style.setProperty('--ew',$('lay').value);fit()};
+
+const DC=[
+ ['paper','Papier',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['cover','Okładka',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['printing','Druk',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['gum','Klej / guma',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['finishing','Wykończenie',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['shelf','Trwałość',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['storage','Przechowywanie',[['pl','Tekst PL','a'],['en','Tekst EN','a']]],
+ ['levels','Poziomy opakowań',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['steps','Kroki procesu pakowania',[['pl','Nazwa PL'],['en','Nazwa EN'],['dpl','Opis PL','a'],['den','Opis EN','a']]],
+ ['comps','Komponenty opakowań',[['pl','Nazwa PL'],['en','Nazwa EN'],['level','Poziom','lvl'],['mat','Materiał'],['dim','Wymiary (domyślne)'],['mass','Masa (domyślna)'],['qty','Ilość (domyślna)'],['on','Domyślnie zaznaczony','chk']]]
+];
+let dcur='paper';
+$('dcat').innerHTML=DC.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('dcat').onchange=()=>{dcur=$('dcat').value;dictUI()};
+const uid=()=>'x'+Math.random().toString(36).slice(2,8);
+function persist(){try{localStorage.setItem('tds_dict',JSON.stringify(D))}catch(e){}buildForm();render()}
+function dictUI(){
+ const cat=DC.find(c=>c[0]===dcur),list=D[dcur];
+ $('dictui').innerHTML=list.map((e,i)=>`<div class="dc"><div class="dh"><b>${i+1}. ${esc(e.pl||'(nowa)')}</b><span><button data-a="up" data-i="${i}">↑</button><button data-a="dn" data-i="${i}">↓</button><button class="x" data-a="del" data-i="${i}">✕</button></span></div>
+ <div class="dg">${cat[2].map(([k,lab,t])=>{
+  const w=(t==='a'||t==='lvl')?'style="grid-column:1/3"':'';
+  let inp;
+  if(t==='a')inp=`<textarea data-dk="${k}" data-i="${i}">${esc(e[k])}</textarea>`;
+  else if(t==='lvl')inp=`<select data-dk="${k}" data-i="${i}">${D.levels.map(l=>`<option value="${esc(l.id)}" ${l.id===e[k]?'selected':''}>${esc(l.pl)} / ${esc(l.en)}</option>`).join('')}</select>`;
+  else if(t==='chk')return `<label class="ck" style="grid-column:1/3"><input type="checkbox" data-dk="${k}" data-i="${i}" ${e[k]?'checked':''}>${lab}</label>`;
+  else inp=`<input type="text" data-dk="${k}" data-i="${i}" value="${esc(e[k])}">`;
+  return `<div ${w}><label>${lab}</label>${inp}</div>`}).join('')}</div></div>`).join('')||'<div class="hint">Lista jest pusta.</div>';
+}
+$('dictui').addEventListener('input',e=>{const t=e.target;if(t.dataset.dk===undefined)return;
+ D[dcur][+t.dataset.i][t.dataset.dk]=t.type==='checkbox'?t.checked:t.value;persist()});
+$('dictui').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT')e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+$('dictui').addEventListener('click',e=>{const t=e.target,a=t.dataset.a;if(!a)return;const i=+t.dataset.i,L2=D[dcur];
+ if(a==='del'){if(!confirm('Usunąć pozycję „'+(L2[i].pl||'')+'”?'))return;L2.splice(i,1)}
+ if(a==='up'&&i>0)[L2[i-1],L2[i]]=[L2[i],L2[i-1]];
+ if(a==='dn'&&i<L2.length-1)[L2[i+1],L2[i]]=[L2[i],L2[i+1]];
+ persist();dictUI()});
+function dAdd(){const e={id:uid(),pl:'',en:''};
+ if(dcur==='steps'){e.dpl='';e.den=''}
+ if(dcur==='comps'){Object.assign(e,{level:(D.levels[0]||{}).id,mat:'',dim:'',mass:'',qty:'1',on:false})}
+ D[dcur].push(e);persist();dictUI();const ins=$('dictui').querySelectorAll('input[type=text]');if(ins.length)ins[ins.length-(dcur==='comps'?5:dcur==='steps'?2:2)]?.focus()}
+function dExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='tds_slownik.json';a.click()}
+$('dimp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);DC.forEach(c=>{if(!Array.isArray(x[c[0]]))throw new Error('Brak listy: '+c[0])});D=x;persist();dictUI()}catch(err){alert('Błędny plik: '+err.message)}};r.readAsText(f)});
+function tab(n){$('form').style.display=n==1?'':'none';$('dictbox').style.display=n==2?'':'none';$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':'';if(n==2)dictUI()}
+function resetDict(){if(!confirm('Przywrócić domyślny słownik? Własne zmiany zostaną utracone.'))return;D=structuredClone(DEF);persist();dictUI()}
+
+function makePdf(){
+ const p=$('pages'),old=p.style.transform,oh=p.style.height;p.style.transform='none';p.style.height='auto';
+ const name=(S.docno||'TDS').replace(/[\/\\]/g,'_')+'_v'+S.ver+'_'+S.lang.toUpperCase()+'.pdf';
+ html2pdf().set({margin:0,filename:name,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,scrollY:0},
+  jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css']}}).from(p).save().then(()=>{p.style.transform=old;p.style.height=oh;fit()});
+}
+buildForm();render();
+</script>
+</body>
+</html>
