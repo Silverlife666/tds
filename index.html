@@ -22,7 +22,7 @@ body{margin:0;font-family:Roboto,Arial,sans-serif;background:#dfe6ef;color:var(-
 h2{font-size:12px;margin:18px 0 4px;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);padding-bottom:3px}
 label{display:block;font-size:11px;color:var(--txt);margin:8px 0 2px}
 label.ck{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--navy);margin:4px 0}
-input[type=text],textarea,select{width:100%;font:13px Roboto,Arial;padding:6px 8px;border:1px solid var(--line);border-radius:4px;color:var(--navy);background:#fff}
+input[type=text],input[type=password],textarea,select{width:100%;font:13px Roboto,Arial;padding:6px 8px;border:1px solid var(--line);border-radius:4px;color:var(--navy);background:#fff}
 textarea{min-height:70px;resize:vertical}
 .dc{background:var(--bg);border-left:3px solid var(--blue);padding:6px 10px 10px;margin:8px 0}
 .dh{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--txt)}
@@ -90,7 +90,7 @@ td:first-child{color:var(--navy);font-weight:500}
    <select id="lay"><option value="30%">Podział 30 / 70</option><option value="40%" selected>Podział 40 / 60</option></select>
   </div>
   <div class="row"><button onclick="makePdf()">Pobierz PDF</button><button onclick="sbSaveCard()">Zapisz w Supabase</button><button class="alt" onclick="window.print()">Drukuj</button></div>
-  <div id="stat" class="hint">Supabase: nie skonfigurowano</div>
+  <div id="stat" class="hint">Supabase: łączenie…</div>
   <div class="row tabs"><button id="t1" class="on" onclick="tab(1)">Formularz</button><button id="t2" onclick="tab(2)">Słownik</button><button id="t3" onclick="tab(3)">Supabase</button></div>
  </div>
  <div id="form"></div>
@@ -103,15 +103,10 @@ td:first-child{color:var(--navy);font-weight:500}
   <input type="file" id="dimp" accept=".json" style="display:none">
  </div>
 <div id="sbbox" style="display:none">
-  <h2>Połączenie</h2>
-  <label>Project URL</label><input type="text" data-sb="url" placeholder="https://xxxx.supabase.co">
-  <label>Anon key</label><input type="text" data-sb="key">
-  <div class="dg"><div><label>Bucket (karty PDF)</label><input type="text" data-sb="bucket"></div><div><label>Folder w bucket</label><input type="text" data-sb="folder"></div>
-  <div><label>Tabela stanu</label><input type="text" data-sb="table"></div><div><label>Klucz słownika</label><input type="text" data-sb="dkey"></div>
-  <div><label>Kolumna klucza</label><input type="text" data-sb="kcol"></div><div><label>Kolumna wartości (jsonb)</label><input type="text" data-sb="vcol"></div></div>
-  <div class="row" style="margin-top:10px"><button onclick="sbConnect()">Zapisz i połącz</button><button class="alt" onclick="sbLoadDict()">Wczytaj słownik</button></div>
+  <h2>Konto Supabase</h2>
+  <div id="auth"></div>
   <h2>Zapisane karty TDS</h2>
-  <div class="row"><button class="alt" onclick="cardsList()">Odśwież listę</button></div>
+  <div class="row"><button onclick="newCard()">Nowa karta (zapisz jako)</button><button class="alt" onclick="cardsList()">Odśwież listę</button></div>
   <div id="cards"></div>
  </div>
 </div>
@@ -213,7 +208,7 @@ function onEdit(e){
  if(d.id)S[d.id]=t.value;
  else if(d.step)ST[d.step]=t.checked;
  else if(d.cp)C[d.cp][d.k]=d.k==='on'?t.checked:t.value;
- else if(d.img&&t.files[0]){const r=new FileReader();r.onload=()=>{IMG[d.img]=r.result;render()};r.readAsDataURL(t.files[0]);return}
+ else if(d.img&&t.files[0]){const r=new FileReader();r.onload=()=>{if(IMGREF[d.img])trash.push(IMGREF[d.img].slice(10));IMGREF[d.img]=null;IMG[d.img]=r.result;render()};r.readAsDataURL(t.files[0]);return}
  render();
 }
 $('form').addEventListener('input',onEdit);$('form').addEventListener('change',onEdit);
@@ -326,7 +321,7 @@ function dAdd(){const e={id:uid(),pl:'',en:''};
  D[dcur].push(e);persist();dictUI();const ins=$('dictui').querySelectorAll('input[type=text]');if(ins.length)ins[ins.length-(dcur==='comps'?5:dcur==='steps'?2:2)]?.focus()}
 function dExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='tds_slownik.json';a.click()}
 $('dimp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);DC.forEach(c=>{if(!Array.isArray(x[c[0]]))throw new Error('Brak listy: '+c[0])});D=x;persist();dictUI()}catch(err){alert('Błędny plik: '+err.message)}};r.readAsText(f)});
-function tab(n){$('form').style.display=n==1?'':'none';$('dictbox').style.display=n==2?'':'none';$('sbbox').style.display=n==3?'':'none';[1,2,3].forEach(i=>$('t'+i).className=i==n?'on':'');if(n==2)dictUI();if(n==3){sbFill();cardsList()}}
+function tab(n){$('form').style.display=n==1?'':'none';$('dictbox').style.display=n==2?'':'none';$('sbbox').style.display=n==3?'':'none';[1,2,3].forEach(i=>$('t'+i).className=i==n?'on':'');if(n==2)dictUI();if(n==3){renderAuth();cardsList()}}
 function resetDict(){if(!confirm('Przywrócić domyślny słownik? Własne zmiany zostaną utracone.'))return;D=structuredClone(DEF);persist();dictUI()}
 
 const PDFOPT=()=>({margin:0,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css']}});
@@ -336,53 +331,87 @@ async function pdfRun(fn){const p=$('pages'),old=p.style.transform,oh=p.style.he
 const makePdf=()=>pdfRun(w=>w.save());
 const pdfBlob=()=>pdfRun(w=>w.outputPdf('blob'));
 
-/* ===== Supabase ===== */
-let sb=null,dtm;
-let SBC={url:'',key:'',bucket:'tds',folder:'cards',table:'state',dkey:'tds_dict',kcol:'key',vcol:'value'};
-try{Object.assign(SBC,JSON.parse(localStorage.getItem('tds_sb')||'{}'))}catch(e){}
+/* ===== Supabase (jak PPWR: Auth + RLS po owner_id) ===== */
+const SB_URL='https://hjadatjvyrjexgmicggi.supabase.co',SB_KEY='sb_publishable_mZw_I5bNx_xuJb3jnX71eQ_iQdB8qCo';
+const T_STATE='tds_state',T_DOC='tds_documents',BUCKET='tds-files';
+let sb=null,user=null,ready=false,dtm,curDoc=null,curPdfs={},trash=[];
+const IMGREF={1:null,2:null};
 function stat(m,err){const e=$('stat');e.textContent=m;e.className='hint'+(err?' err':'')}
-function sbInit(){sb=(SBC.url&&SBC.key&&window.supabase)?supabase.createClient(SBC.url,SBC.key):null;
- stat(sb?'Supabase: połączono ('+SBC.bucket+'/'+SBC.folder+')':'Supabase: nie skonfigurowano')}
-function sbFill(){document.querySelectorAll('[data-sb]').forEach(i=>i.value=SBC[i.dataset.sb]||'')}
-function sbConnect(){document.querySelectorAll('[data-sb]').forEach(i=>SBC[i.dataset.sb]=i.value.trim());
- try{localStorage.setItem('tds_sb',JSON.stringify(SBC))}catch(e){}sbInit();sbLoadDict();cardsList()}
-async function sbLoadDict(){if(!sb)return;
- try{const {data,error}=await sb.from(SBC.table).select(SBC.vcol).eq(SBC.kcol,SBC.dkey).maybeSingle();if(error)throw error;
-  let x=data&&data[SBC.vcol];if(typeof x==='string')x=JSON.parse(x);
-  if(x&&DC.every(c=>Array.isArray(x[c[0]]))){D=x;try{localStorage.setItem('tds_dict',JSON.stringify(D))}catch(e){}buildForm();render();if($('dictbox').style.display!=='none')dictUI();stat('Słownik wczytany z Supabase')}
-  else await sbSaveDict()}catch(e){stat('Supabase (słownik): '+e.message,1)}}
-async function sbSaveDict(){if(!sb)return;
- try{const {error}=await sb.from(SBC.table).upsert({[SBC.kcol]:SBC.dkey,[SBC.vcol]:D},{onConflict:SBC.kcol});if(error)throw error;stat('Słownik zapisany w Supabase '+new Date().toLocaleTimeString())}
- catch(e){stat('Supabase (słownik): '+e.message,1)}}
-function sbDictDebounced(){if(!sb)return;clearTimeout(dtm);dtm=setTimeout(sbSaveDict,800)}
+const bk=()=>sb.storage.from(BUCKET);
+const blobToDataUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+async function refToDataUrl(ref){const {data,error}=await bk().createSignedUrl(ref.slice(10),300);if(error)throw error;
+ const r=await fetch(data.signedUrl);if(!r.ok)throw new Error('Nie można pobrać obrazu');return blobToDataUrl(await r.blob())}
+async function uploadImg(dataUrl,n){const blob=await (await fetch(dataUrl)).blob();
+ const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[blob.type]||'png';
+ const path=`${user.id}/${curDoc}/img${n}-${Date.now().toString(36)}.${ext}`;
+ const {error}=await bk().upload(path,blob,{contentType:blob.type||'image/png',upsert:false});if(error)throw error;return 'storage://'+path}
 
-const snap=()=>({v:1,saved:new Date().toISOString(),S:{...S},ST:{...ST},C:JSON.parse(JSON.stringify(C)),IMG:{...IMG}});
-async function sbSaveCard(){if(!sb){alert('Najpierw skonfiguruj Supabase (zakładka Supabase).');return}
- try{stat('Generuję PDF…');const base=baseName(),bk=sb.storage.from(SBC.bucket),f=SBC.folder;
-  const pdf=await pdfBlob();let r=await bk.upload(`${f}/${base}_${S.lang.toUpperCase()}.pdf`,pdf,{upsert:true,contentType:'application/pdf'});if(r.error)throw r.error;
-  r=await bk.upload(`${f}/${base}.json`,new Blob([JSON.stringify(snap())],{type:'application/json'}),{upsert:true,contentType:'application/json'});if(r.error)throw r.error;
-  stat('Karta zapisana: '+base+' ('+S.lang.toUpperCase()+')');if($('sbbox').style.display!=='none')cardsList()}
+async function sbStart(){
+ try{stat('Łączenie z Supabase…');sb=supabase.createClient(SB_URL,SB_KEY);
+  const {data:cur,error}=await sb.auth.getSession();if(error)throw error;
+  if(cur.session)user=cur.session.user;
+  else{const {data,error:e2}=await sb.auth.signInAnonymously();if(e2)throw new Error('Włącz Anonymous Sign-Ins w Supabase Authentication. '+e2.message);user=data.user}
+  ready=true;renderAuth();await sbLoadDict()}
+ catch(e){stat('Supabase: '+e.message,1)}}
+function renderAuth(){const a=$('auth');if(!a)return;
+ if(user&&user.email){a.innerHTML=`<div class="hint">Zalogowano jako <b>${esc(user.email)}</b>. Słownik i karty są dostępne na każdym urządzeniu po zalogowaniu.</div><button class="alt" style="margin-top:6px" onclick="sbOut()">Wyloguj</button>`;return}
+ a.innerHTML=`<div class="hint">${user?'Sesja tymczasowa tego urządzenia. Zaloguj się (to samo konto co w PPWR), aby używać słownika i kart na wielu urządzeniach.':'Brak sesji.'}</div><label>E-mail</label><input type="text" id="aem" autocomplete="email"><label>Hasło</label><input type="password" id="apw" autocomplete="current-password"><div class="row" style="margin-top:8px"><button onclick="sbAuth('in')">Zaloguj</button><button class="alt" onclick="sbAuth('up')">Utwórz konto</button></div>`}
+async function sbAuth(kind){const em=$('aem').value.trim(),pw=$('apw').value;if(!em||pw.length<6)return alert('Podaj e-mail i hasło (min. 6 znaków).');
+ try{const r=kind==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.href}});
+  if(r.error)throw r.error;if(!r.data.session)return alert('Konto utworzone. Potwierdź adres e-mail, a potem zaloguj się hasłem.');
+  user=r.data.session.user;resetCard();renderAuth();await sbLoadDict();cardsList()}catch(e){alert(e.message||'Nie udało się zalogować.')}}
+async function sbOut(){await sb.auth.signOut();location.reload()}
+function resetCard(){curDoc=null;curPdfs={};trash=[];IMGREF[1]=IMGREF[2]=null}
+function newCard(){resetCard();stat('Nowa karta – następny zapis utworzy nowy rekord.');cardsList()}
+
+async function sbLoadDict(){if(!ready)return;
+ try{const {data,error}=await sb.from(T_STATE).select('doc').eq('owner_id',user.id).maybeSingle();if(error)throw error;
+  const x=data&&data.doc;
+  if(x&&DC.every(c=>Array.isArray(x[c[0]]))){D=x;try{localStorage.setItem('tds_dict',JSON.stringify(D))}catch(e){}buildForm();render();if($('dictbox').style.display!=='none')dictUI();stat('Słownik wczytany z Supabase')}
+  else await sbSaveDict()}catch(e){stat('Słownik: '+e.message,1)}}
+async function sbSaveDict(){if(!ready)return;
+ try{const {error}=await sb.from(T_STATE).upsert({owner_id:user.id,doc:D,version:1,updated_at:new Date().toISOString()},{onConflict:'owner_id'});if(error)throw error;stat('Słownik zapisany '+new Date().toLocaleTimeString())}
+ catch(e){stat('Słownik: '+e.message,1)}}
+function sbDictDebounced(){if(!ready)return;clearTimeout(dtm);dtm=setTimeout(sbSaveDict,800)}
+
+async function sbSaveCard(){if(!ready){alert('Brak połączenia z Supabase.');return}
+ try{stat('Zapisuję kartę…');if(!curDoc)curDoc=crypto.randomUUID();
+  for(const n of [1,2])if(IMG[n]&&!IMGREF[n])IMGREF[n]=await uploadImg(IMG[n],n);
+  const L=S.lang.toUpperCase(),path=`${user.id}/${curDoc}/${baseName()}_${L}.pdf`;
+  const pdf=await pdfBlob();const up=await bk().upload(path,pdf,{upsert:true,contentType:'application/pdf'});if(up.error)throw up.error;
+  if(curPdfs[L]&&curPdfs[L]!==path)trash.push(curPdfs[L]);curPdfs[L]=path;
+  const data={v:2,saved:new Date().toISOString(),S:{...S},ST:{...ST},C:JSON.parse(JSON.stringify(C)),IMG:{1:IMGREF[1]||'',2:IMGREF[2]||''},pdfs:{...curPdfs}};
+  const name=`${S.product} · ${S.docno} v${S.ver}`;
+  const r=await sb.from(T_DOC).upsert({id:curDoc,owner_id:user.id,name,data,updated_at:new Date().toISOString()},{onConflict:'id'});if(r.error)throw r.error;
+  if(trash.length){await bk().remove(trash);trash=[]}
+  stat('Karta zapisana: '+name+' ('+L+')');if($('sbbox').style.display!=='none')cardsList()}
  catch(e){stat('Błąd zapisu karty: '+e.message,1)}}
-async function cardsList(){const box=$('cards');if(!sb){box.innerHTML='<div class="hint">Brak połączenia.</div>';return}
- box.innerHTML='<div class="hint">Ładowanie…</div>';
- const {data,error}=await sb.storage.from(SBC.bucket).list(SBC.folder,{limit:300,sortBy:{column:'updated_at',order:'desc'}});
+
+async function cardsList(){const box=$('cards');if(!ready){box.innerHTML='<div class="hint">Brak połączenia.</div>';return}
+ const {data,error}=await sb.from(T_DOC).select('id,name,updated_at,pdfs:data->pdfs').order('updated_at',{ascending:false}).limit(100);
  if(error){box.innerHTML='<div class="hint err">'+esc(error.message)+'</div>';return}
- const names=new Set(data.map(x=>x.name));
- box.innerHTML=data.filter(x=>x.name.endsWith('.json')).map(x=>{const b=x.name.slice(0,-5);
-  const pd=['PL','EN','BOTH'].filter(L=>names.has(`${b}_${L}.pdf`)).map(L=>`<button data-a="pdf" data-n="${esc(b)}_${L}.pdf">PDF ${L==='BOTH'?'PL/EN':L}</button>`).join('');
-  return `<div class="dc"><div class="dh"><b>${esc(b)}</b><span class="hint">${x.updated_at?new Date(x.updated_at).toLocaleString():''}</span></div>
-  <div class="row" style="margin-top:6px"><button data-a="load" data-n="${esc(x.name)}">Wczytaj do edycji</button>${pd}<button class="x" style="background:#f3d9d9;color:#a33" data-a="del" data-n="${esc(b)}">✕</button></div></div>`}).join('')||'<div class="hint">Brak zapisanych kart.</div>'}
-$('cards').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(!a||!sb)return;const bk=sb.storage.from(SBC.bucket),f=SBC.folder,n=t.dataset.n;
+ box.innerHTML=data.map(x=>{const p=x.pdfs||{};
+  const pd=Object.keys(p).map(L=>`<button data-a="pdf" data-p="${esc(p[L])}">PDF ${L==='BOTH'?'PL/EN':L}</button>`).join('');
+  return `<div class="dc" ${x.id===curDoc?'style="border-left-color:var(--navy)"':''}><div class="dh"><b>${esc(x.name)}${x.id===curDoc?' (otwarta)':''}</b><span class="hint">${new Date(x.updated_at).toLocaleString()}</span></div>
+  <div class="row" style="margin-top:6px;flex-wrap:wrap"><button data-a="load" data-id="${x.id}">Wczytaj</button>${pd}<button style="background:#f3d9d9;color:#a33" data-a="del" data-id="${x.id}">✕</button></div></div>`}).join('')||'<div class="hint">Brak zapisanych kart.</div>'}
+$('cards').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(!a||!ready)return;
  try{
-  if(a==='pdf'){const {data,error}=await bk.createSignedUrl(`${f}/${n}`,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
-  if(a==='load'){const {data,error}=await bk.download(`${f}/${n}`);if(error)throw error;const x=JSON.parse(await data.text());
-   Object.assign(S,x.S);Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);Object.assign(IMG,x.IMG);
-   $('lang').value=S.lang;buildForm();render();tab(1);stat('Wczytano kartę: '+n)}
-  if(a==='del'){if(!confirm('Usunąć kartę „'+n+'” wraz z plikami PDF?'))return;
-   const {error}=await bk.remove([`${f}/${n}.json`,...['PL','EN','BOTH'].map(L=>`${f}/${n}_${L}.pdf`)]);if(error)throw error;cardsList()}
+  if(a==='pdf'){const {data,error}=await bk().createSignedUrl(t.dataset.p,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
+  if(a==='load'){const {data,error}=await sb.from(T_DOC).select('id,data').eq('id',t.dataset.id).single();if(error)throw error;const x=data.data;
+   stat('Wczytuję kartę…');trash=[];
+   Object.assign(S,x.S);Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);
+   curDoc=data.id;curPdfs={...(x.pdfs||{})};
+   for(const n of [1,2]){IMGREF[n]=(x.IMG&&x.IMG[n])||null;IMG[n]=IMGREF[n]?await refToDataUrl(IMGREF[n]):''}
+   $('lang').value=S.lang;buildForm();render();tab(1);stat('Wczytano kartę: '+S.product)}
+  if(a==='del'){if(!confirm('Usunąć kartę wraz z plikami PDF i obrazami?'))return;
+   const {data,error}=await sb.from(T_DOC).select('data').eq('id',t.dataset.id).single();if(error)throw error;
+   const d=data.data,paths=[...Object.values(d.pdfs||{}),...Object.values(d.IMG||{}).filter(Boolean).map(r=>r.slice(10))];
+   if(paths.length){const r=await bk().remove(paths);if(r.error)throw r.error}
+   const r2=await sb.from(T_DOC).delete().eq('id',t.dataset.id);if(r2.error)throw r2.error;
+   if(t.dataset.id===curDoc)resetCard();cardsList()}
  }catch(err){stat('Supabase: '+err.message,1)}});
 
-buildForm();render();sbInit();sbLoadDict();
+buildForm();render();sbStart();
 </script>
 </body>
 </html>
