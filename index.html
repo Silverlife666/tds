@@ -116,7 +116,7 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
-const APP_VER='v2.0 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
+const APP_VER='v2.1 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
 $('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -171,13 +171,14 @@ const DEF={
  fcolor:W(['Biały','Eko','Czarny','3 kolor','Niebieski','Różowy','Oliwkowy','Fioletowy','Inny'],{'Biały':'White',Czarny:'Black','3 kolor':'3 colours',Niebieski:'Blue','Różowy':'Pink',Oliwkowy:'Olive',Fioletowy:'Purple',Inny:'Other'}),
  fdim:W(['-','Emburn (53x20)','BS_Style (49x22)','King Size (108x25)','1 i ¼ (76 × 43)','60x18','57x23','Ritual 53x18','54x25','53x20']),
  bcolor:W(['Biały 12,5 gsm','Biały 14 gsm','Unbleached','Hemp','Różowy','Niebieski','Zielony','Inny','Sekwencja Pink/Blue/Pink'],{'Biały 12,5 gsm':'White 12.5 gsm','Biały 14 gsm':'White 14 gsm','Różowy':'Pink',Niebieski:'Blue',Zielony:'Green',Inny:'Other'}),
+ _tpl:{},
  _v:3
 };
 /* uzupełnia starszy słownik o nowe listy i wpisy (bez przywracania usuniętych) */
 function fixDict(x){
  ['yn','gram','zadruk','roz','press','varn','foil','perf','dprint','ptypes','fcolor','fdim','bcolor'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=structuredClone(DEF[k])});
  if((x._v||1)<2){['steps','comps'].forEach(k=>DEF[k].filter(e=>e.v===2).forEach(e=>{if(!x[k].some(y=>y.id===e.id))x[k].push(structuredClone(e))}));x._v=2}
- x._v=3;return x}
+ x._v=3;if(!x._tpl||typeof x._tpl!=='object')x._tpl={};return x}
 let D;
 try{D=fixDict(JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF))}catch(e){D=structuredClone(DEF)}
 
@@ -245,11 +246,12 @@ const TPL={
    ps:{on:true,mass:'15 g',qty:'2'},sw:{on:true,mass:'700 g',qty:'1'},pt:{on:true,mass:'1.5 g',qty:'1'}}}
 };
 Object.assign(BLK,TPL.booklet.blk);
-const T=()=>TPL[S.tpl]||TPL.booklet;
+const TP=id=>(D._tpl&&D._tpl[id])||TPL[id];
+const T=()=>TP(S.tpl)||TPL.booklet;
 function applyTpl(id){
- const t=TPL[id];if(!t)return;
+ const t=TP(id);if(!t)return;
  if(!confirm('Zastosować szablon „'+t.name+'”?\nPola specyfikacji, kluczowe parametry, opis, kroki procesu i komponenty zostaną ustawione na wartości szablonu. Dane dokumentu (nazwa, SKU, numer, dostawca) zostają.')){buildForm();return}
- S.tpl=id;Object.assign(S,t.def);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,t.blk);
+ S.tpl=id;Object.assign(S,t.def);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,t.blk);if(t.inc){Object.keys(INC).forEach(k=>delete INC[k]);Object.assign(INC,t.inc)}
  D.steps.forEach(e=>{ST[e.id]=t.steps.includes(e.id)});
  D.comps.forEach(e=>{const o=t.comps?(t.comps[e.id]||{}):{};
   C[e.id]={on:t.comps?!!o.on:e.on,dim:o.dim!==undefined?o.dim:e.dim,mass:o.mass!==undefined?o.mass:e.mass,qty:o.qty!==undefined?o.qty:e.qty}});
@@ -260,7 +262,7 @@ const selOpts=(k,v)=>(D[k]||[]).map(e=>`<option value="${esc(e.id)}" ${e.id===v?
 function buildForm(){
  D.steps.forEach(e=>{if(!(e.id in ST))ST[e.id]=T().steps.includes(e.id)});
  D.comps.forEach(e=>{if(!C[e.id])C[e.id]={on:e.on,dim:e.dim,mass:e.mass,qty:e.qty}});
- let h=`<h2>Szablon produktu</h2><select data-tpl="1">${Object.keys(TPL).map(k=>`<option value="${k}" ${k===S.tpl?'selected':''}>${esc(TPL[k].name)}</option>`).join('')}</select><div class="hint">Zmiana szablonu ustawia opis, parametry, specyfikację, kroki procesu i komponenty. Dane dokumentu zostają.</div>`;
+ let h=`<h2>Szablon produktu</h2><select data-tpl="1">${[...Object.keys(TPL),...Object.keys(D._tpl||{})].map(k=>`<option value="${k}" ${k===S.tpl?'selected':''}>${esc(TP(k).name)}${D._tpl&&D._tpl[k]?' (własny)':''}</option>`).join('')}</select><div class="row" style="margin:6px 0;flex-wrap:wrap"><button type="button" onclick="tplNew()">+ Zapisz jako szablon</button>${D._tpl&&D._tpl[S.tpl]?`<button type="button" class="alt" onclick="tplUpdate()">Zapisz zmiany</button><button type="button" class="alt" onclick="tplRename()">Zmień nazwę</button><button type="button" class="alt" onclick="tplKpi()">Etykiety parametrów</button><button type="button" class="alt" onclick="tplDel()">Usuń</button>`:''}</div><div class="hint">Zmiana szablonu ustawia opis, parametry, specyfikację, kroki procesu i komponenty. Dane dokumentu zostają. Szablony „własne” zapisują się w słowniku (Supabase); wbudowane można tylko kopiować.</div>`;
  F.forEach(([sec,fs0],i)=>{
   let fs=fs0;
   if(sec==='Kluczowe parametry')fs=fs0.map((f,j)=>[f[0],f[1],T().kpi[j][0],f[3]]);
@@ -388,6 +390,24 @@ let dcur='paper';
 $('dcat').innerHTML=DC.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
 $('dcat').onchange=()=>{dcur=$('dcat').value;dictUI()};
 const uid=()=>'x'+Math.random().toString(36).slice(2,8);
+/* ===== Własne szablony (w słowniku, kopia w Supabase) ===== */
+function tplSnap(){const def={};['ptype','ptypeEn','descPL','descEN','k1','k2','k3','k4'].forEach(k=>def[k]=S[k]);
+ BLOCKS.forEach(b=>b.rows.forEach(r=>def[r[0]]=S[r[0]]));
+ const comps={};D.comps.forEach(e=>{const c=C[e.id]||{};comps[e.id]={on:!!c.on,dim:c.dim,mass:c.mass,qty:c.qty}});
+ return {def,kpi:T().kpi.map(x=>[x[0],x[1]]),blk:{...BLK},inc:{...INC},steps:D.steps.filter(e=>ST[e.id]).map(e=>e.id),comps,rh:T().rh||60}}
+function tplKpiAsk(t){const a=prompt('Etykiety 4 kluczowych parametrów – PL, oddziel średnikiem:',t.kpi.map(x=>x[0]).join('; '));if(a===null)return;
+ const b=prompt('Te same etykiety – EN, oddziel średnikiem:',t.kpi.map(x=>x[1]).join('; '));if(b===null)return;
+ const p=a.split(';').map(x=>x.trim()),e=b.split(';').map(x=>x.trim());
+ if(p.length!==4||e.length!==4){alert('Potrzebne dokładnie 4 etykiety w PL i w EN – bez zmian.');return}
+ t.kpi=p.map((x,i)=>[x,e[i]||x])}
+function tplNew(){const n=(prompt('Nazwa nowego szablonu (zapisze bieżące ustawienia karty):')||'').trim();if(!n)return;
+ const t=tplSnap();t.name=n;tplKpiAsk(t);const id='u_'+uid();D._tpl[id]=t;S.tpl=id;persist();stat('Szablon „'+n+'” zapisany')}
+function tplUpdate(){const t=D._tpl[S.tpl];if(!t)return;if(!confirm('Nadpisać szablon „'+t.name+'” bieżącymi ustawieniami karty?'))return;
+ const n=tplSnap();n.name=t.name;n.kpi=t.kpi;D._tpl[S.tpl]=n;persist();stat('Szablon „'+n.name+'” zaktualizowany')}
+function tplRename(){const t=D._tpl[S.tpl];if(!t)return;const n=(prompt('Nowa nazwa szablonu:',t.name)||'').trim();if(!n)return;t.name=n;persist()}
+function tplKpi(){const t=D._tpl[S.tpl];if(!t)return;tplKpiAsk(t);persist()}
+function tplDel(){const t=D._tpl[S.tpl];if(!t)return;if(!confirm('Usunąć szablon „'+t.name+'”? Karty zapisane z tym szablonem wczytają się jako booklet.'))return;
+ delete D._tpl[S.tpl];S.tpl='booklet';persist();stat('Szablon usunięty')}
 function persist(){try{localStorage.setItem('tds_dict',JSON.stringify(D))}catch(e){}buildForm();render();sbDictDebounced()}
 function dictUI(){
  const cat=DC.find(c=>c[0]===dcur),list=D[dcur];
@@ -416,7 +436,7 @@ function dAdd(){const e={id:uid(),pl:'',en:''};
 function dExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='tds_slownik.json';a.click()}
 $('dimp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=fixDict(JSON.parse(r.result));DC.forEach(c=>{if(!Array.isArray(x[c[0]]))throw new Error('Brak listy: '+c[0])});D=x;persist();dictUI()}catch(err){alert('Błędny plik: '+err.message)}};r.readAsText(f)});
 function tab(n){$('form').style.display=n==1?'':'none';$('dictbox').style.display=n==2?'':'none';$('sbbox').style.display=n==3?'':'none';[1,2,3].forEach(i=>$('t'+i).className=i==n?'on':'');if(n==2)dictUI();if(n==3){renderAuth();cardsList()}}
-function resetDict(){if(!confirm('Przywrócić domyślny słownik? Własne zmiany zostaną utracone.'))return;D=structuredClone(DEF);persist();dictUI()}
+function resetDict(){if(!confirm('Przywrócić domyślny słownik? Własne zmiany zostaną utracone (szablony własne zostają).'))return;const ut=D._tpl||{};D=structuredClone(DEF);D._tpl=ut;persist();dictUI()}
 
 const PDFOPT=()=>({margin:0,image:{type:'jpeg',quality:.98},html2canvas:{scale:2,useCORS:true,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css']}});
 const baseName=()=>((S.docno||'TDS')+'_v'+(S.ver||'1')).replace(/[^A-Za-z0-9._-]+/g,'_');
@@ -493,7 +513,7 @@ $('cards').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(
   if(a==='pdf'){const {data,error}=await bk().createSignedUrl(t.dataset.p,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
   if(a==='load'){const {data,error}=await sb.from(T_DOC).select('id,data').eq('id',t.dataset.id).single();if(error)throw error;const x=data.data;
    stat('Wczytuję kartę…');trash=[];
-   Object.assign(S,x.S);S.tpl=(x.S&&TPL[x.S.tpl])?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,x.BLK||TPL[S.tpl].blk);Object.keys(INC).forEach(k=>delete INC[k]);Object.assign(INC,x.INC||{});
+   Object.assign(S,x.S);S.tpl=(x.S&&TP(x.S.tpl))?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,x.BLK||(TP(S.tpl)||TPL.booklet).blk);Object.keys(INC).forEach(k=>delete INC[k]);Object.assign(INC,x.INC||{});
    curDoc=data.id;curPdfs={...(x.pdfs||{})};
    for(const n of [1,2]){IMGREF[n]=(x.IMG&&x.IMG[n])||null;IMG[n]=IMGREF[n]?await refToDataUrl(IMGREF[n]):''}
    $('lang').value=S.lang;buildForm();render();tab(1);stat('Wczytano kartę: '+S.product)}
