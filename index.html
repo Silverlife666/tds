@@ -120,7 +120,7 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
-const APP_VER='v3.2 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
+const APP_VER='v3.3 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
 $('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -295,8 +295,9 @@ function buildForm(){
  });
  $('form').innerHTML=h;
 }
-function certsForm(){return `<h2>Certyfikaty i zgodność (ze słownika)</h2><div class="hint">Zaznacz certyfikaty, uzupełnij numer | ważny do | dotyczy (np. papier)</div>`+(D.certs.length?D.certs.map(e=>{const c=CERT[e.id],id=esc(e.id);return `<div class="cp"><label class="ck"><input type="checkbox" data-ct="${id}" data-k="on" ${c.on?'checked':''}>${e.ico?`<img src="${e.ico}" style="width:20px;height:20px;object-fit:contain">`:''}${esc(e.pl)} / ${esc(e.en)}</label>
- <div class="g3"><input type="text" data-ct="${id}" data-k="no" value="${esc(c.no)}" placeholder="numer"><input type="text" data-ct="${id}" data-k="valid" value="${esc(c.valid)}" placeholder="ważny do"><input type="text" data-ct="${id}" data-k="scope" value="${esc(c.scope)}" placeholder="dotyczy"></div></div>`}).join(''):'<div class="hint">Brak certyfikatów – dodaj je w zakładce Słownik → Certyfikaty.</div>')}
+const cv=(e,k)=>((CERT[e.id]||{})[k])||e[k]||'';
+function certsForm(){return `<h2>Certyfikaty i zgodność (ze słownika)</h2><div class="hint">Zaznacz certyfikaty. Pola numer | ważny do | dotyczy zostaw puste, żeby użyć wartości ze słownika, albo wpisz inne dla tej karty</div>`+(D.certs.length?D.certs.map(e=>{const c=CERT[e.id],id=esc(e.id);return `<div class="cp"><label class="ck"><input type="checkbox" data-ct="${id}" data-k="on" ${c.on?'checked':''}>${e.ico?`<img src="${e.ico}" style="width:20px;height:20px;object-fit:contain">`:''}${esc(e.pl)} / ${esc(e.en)}</label>
+ <div class="g3"><input type="text" data-ct="${id}" data-k="no" value="${esc(c.no)}" placeholder="${esc(e.no||'numer')}"><input type="text" data-ct="${id}" data-k="valid" value="${esc(c.valid)}" placeholder="${esc(e.valid||'ważny do')}"><input type="text" data-ct="${id}" data-k="scope" value="${esc(c.scope)}" placeholder="${esc(e.scope||'dotyczy')}"></div></div>`}).join(''):'<div class="hint">Brak certyfikatów – dodaj je w zakładce Słownik → Certyfikaty.</div>')}
 function onEdit(e){
  const t=e.target,d=t.dataset;
  if(d.tpl!==undefined){applyTpl(t.value);return}
@@ -338,8 +339,8 @@ function render(split){
  const par=(pl,en)=>S.lang==='pl'?`<p class="d">${esc(pl)}</p>`:S.lang==='en'?`<p class="d">${esc(en)}</p>`:`<p class="d">${esc(pl)}</p><p class="d"><i>${esc(en)}</i></p>`;
  const st=byId(D.storage,S.storage);
  const actC=D.certs.filter(e=>CERT[e.id]&&CERT[e.id].on),NR=S.lang==='en'?'no.':'nr',UN=S.lang==='en'?'until':'do';
- const certMeta=c=>[c.scope,c.no?NR+' '+c.no:'',c.valid?UN+' '+c.valid:''].filter(Boolean).join(' · ');
- const certs=actC.map(e=>`<div class="cert">${e.ico?`<img src="${e.ico}">`:''}<div><b>${esc(B(e.pl,e.en))}</b><span>${esc(certMeta(CERT[e.id]))}</span></div></div>`).join('');
+ const certMeta=e=>[cv(e,'scope'),cv(e,'no')?NR+' '+cv(e,'no'):'',cv(e,'valid')?UN+' '+cv(e,'valid'):''].filter(Boolean).join(' · ');
+ const certs=actC.map(e=>`<div class="cert">${e.ico?`<img src="${e.ico}">`:''}<div><b>${esc(B(e.pl,e.en))}</b><span>${esc(certMeta(e))}</span></div></div>`).join('');
  const artH=Math.max(50,92-Math.max(0,Math.ceil(actC.length/3)-1)*14);
  const sub=esc(B(S.ptype,S.ptypeEn));
  $('pages').innerHTML=`
@@ -405,7 +406,7 @@ const DC=[
  ['fcolor','Kolory filtrów',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['fdim','Rozmiary filtrów',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['bcolor','Kolory papieru',[['pl','Nazwa PL'],['en','Nazwa EN']]],
- ['certs','Certyfikaty',[['pl','Nazwa PL'],['en','Nazwa EN'],['ico','Ikona (zapis 150×150 px)','ico']]],
+ ['certs','Certyfikaty',[['pl','Nazwa PL'],['en','Nazwa EN'],['no','Numer certyfikatu (domyślny)'],['valid','Ważny do (domyślnie)'],['scope','Dotyczy (domyślnie)'],['ico','Ikona (zapis 150×150 px)','ico']]],
  ['storage','Przechowywanie',[['pl','Tekst PL','a'],['en','Tekst EN','a']]],
  ['levels','Poziomy opakowań',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['steps','Kroki procesu pakowania',[['pl','Nazwa PL'],['en','Nazwa EN'],['dpl','Opis PL','a'],['den','Opis EN','a']]],
@@ -464,7 +465,7 @@ $('dictui').addEventListener('click',e=>{const t=e.target,a=t.dataset.a;if(!a)re
  persist();dictUI()});
 function dAdd(){const e={id:uid(),pl:'',en:''};
  if(dcur==='steps'){e.dpl='';e.den=''}
- if(dcur==='certs')e.ico='';
+ if(dcur==='certs'){e.ico='';e.no='';e.valid='';e.scope=''}
  if(dcur==='comps'){Object.assign(e,{level:(D.levels[0]||{}).id,mat:'',dim:'',mass:'',qty:'1',on:false})}
  D[dcur].push(e);persist();dictUI();const ins=$('dictui').querySelectorAll('input[type=text]');if(ins.length)ins[ins.length-(dcur==='comps'?5:dcur==='steps'?2:2)]?.focus()}
 function dExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='tds_slownik.json';a.click()}
@@ -487,7 +488,7 @@ async function pdfDoc(){
  const sub=t=>({text:str(t),fontSize:PX(10),color:txt,margin:[0,0,0,PX(12)]});
  const actC=D.certs.filter(e=>CERT[e.id]&&CERT[e.id].on),ci=await Promise.all(actC.map(e=>pdfImg(e.ico)));
  const NR=S.lang==='en'?'no.':'nr',UN=S.lang==='en'?'until':'do';
- const tile=(e,im)=>{const c=CERT[e.id],m=[c.scope,c.no?NR+' '+c.no:'',c.valid?UN+' '+c.valid:''].filter(Boolean).join(' · ');return {table:{widths:['*'],body:[[{columns:[...(im?[{image:im.url,width:34,height:34}]:[]),{stack:[{text:B(e.pl,e.en),bold:true,color:navy,fontSize:PX(9)},{text:m,color:txt,fontSize:PX(8),margin:[0,2,0,0]}],width:'*'}],columnGap:6}]]},layout:GRID}};
+ const tile=(e,im)=>{const m=[cv(e,'scope'),cv(e,'no')?NR+' '+cv(e,'no'):'',cv(e,'valid')?UN+' '+cv(e,'valid'):''].filter(Boolean).join(' · ');return {table:{widths:['*'],body:[[{columns:[...(im?[{image:im.url,width:34,height:34}]:[]),{stack:[{text:B(e.pl,e.en),bold:true,color:navy,fontSize:PX(9)},{text:m,color:txt,fontSize:PX(8),margin:[0,2,0,0]}],width:'*'}],columnGap:6}]]},layout:GRID}};
  const certPdf=[];if(actC.length){certPdf.push(H3(lr('cert')));const tl=actC.map((e,i)=>tile(e,ci[i]));for(let i=0;i<tl.length;i+=3){const r=tl.slice(i,i+3);while(r.length<3)r.push({text:''});certPdf.push({columns:r,columnGap:8,margin:[0,0,0,6],unbreakable:true})}}
  // strona 1
  const mt=[['prod',S.product],['sku',S.sku+' / '+S.ean],['client',S.client],['docno',S.docno],['ver',S.ver],['date',S.date],['fname',S.fname],['fver',S.fver]];
