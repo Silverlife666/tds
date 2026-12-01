@@ -120,7 +120,7 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
-const APP_VER='v3.3 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
+const APP_VER='v3.4 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
 $('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -221,8 +221,8 @@ const BLOCKS=[
  PR('bl','Kartonik bletki – druk','Booklet board – printing'),
  PR('ok','Okładka – druk','Cover – printing'),
  PR('br','Box – druk','Box – printing',1),
- {id:'ft',pl:'Filtr – opis',en:'Filter – description',rows:[['ft_dim','Rozmiar / typ filtra','Filter size / type','fdim'],['ft_col','Kolor filtra','Filter colour','fcolor'],['ft_colx','Kolor (jeśli „Inny”)','Colour (if “Other”)'],['ft_perf','Ilość perforacji','Perforations','perf'],['ft_hperf','Dodatkowa perforacja pozioma','Additional horizontal perforation','yn'],['ft_leaves','Ilość listków','Number of leaves']]},
- PR('af','Filtr – okładka / arkusz – druk','Filter cover / sheet – printing'),
+ {id:'ft',pl:'Filtr – opis',en:'Filter – description',rows:[['ft_dim','Rozmiar / typ filtra','Filter size / type','fdim'],['ft_col','Kolor filtra','Filter colour','fcolor'],['ft_colx','Kolor (jeśli „Inny”)','Colour (if “Other”)'],['ft_gram','Gramatura papieru','Paper grammage','gram'],['ft_perf','Ilość perforacji','Perforations','perf'],['ft_hperf','Dodatkowa perforacja pozioma','Additional horizontal perforation','yn'],['ft_leaves','Ilość listków','Number of leaves']]},
+ PR('af','Filtr – okładka – druk','Filter cover – printing'),
  {id:'ds',pl:'Display – druk',en:'Display – printing',rows:[['ds_dim','Wymiary','Dimensions'],['ds_type','Rodzaj druku','Print type','ptypes'],['ds_gram','Gramatura','Grammage','gram'],['ds_zad','Zadruk','Print sides','dprint'],['ds_roz','Rozbarwienie','Colour separation','roz'],['ds_lak','Folia / lakier – rodzaj','Film / varnish type','varn'],['ds_lakow','Foliowanie / lakierowanie','Film / varnish','foil'],['ds_wyk','Numer wykrojnika','Die-cut no.']]},
  {id:'mc',pl:'Karton zbiorczy',en:'Master case',rows:[['mc_dim','Wymiary zewnętrzne','Outer dimensions'],['mc_type','Typ kartonu','Case type'],['mc_print','Nadruk / logo na kartonie','Printing / logo on case','yn'],['mc_note','Uwagi (naklejki itp.)','Notes (stickers etc.)']]}
 ];
