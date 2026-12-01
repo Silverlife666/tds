@@ -70,6 +70,7 @@ td:first-child{color:var(--navy);font-weight:500}
 .step{border:1.5px solid var(--blue);padding:7px 8px 6px;position:relative}
 .step i{position:absolute;top:-8px;left:8px;background:var(--blue);color:#fff;font-style:normal;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px}
 .step b{display:block;font-size:9px;margin:2px 0;color:var(--navy)}
+.certs{display:grid;grid-template-columns:repeat(3,1fr);gap:2mm 3mm}.cert{display:flex;gap:6px;align-items:center;border:1px solid var(--line);padding:4px 6px;min-height:13mm}.cert img{width:11mm;height:11mm;object-fit:contain;flex:none}.cert b{display:block;font-size:8.5px;color:var(--navy)}.cert span{font-size:7.5px;color:var(--txt)}
 .step em{font-style:italic}
 .step span{font-size:8px;color:var(--txt);line-height:1.35}
 .flow{display:flex;gap:2mm;margin-bottom:3mm}
@@ -119,7 +120,7 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
-const APP_VER='v3.1 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
+const APP_VER='v3.2 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
 $('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -174,12 +175,13 @@ const DEF={
  fcolor:W(['Biały','Eko','Czarny','3 kolor','Niebieski','Różowy','Oliwkowy','Fioletowy','Inny'],{'Biały':'White',Czarny:'Black','3 kolor':'3 colours',Niebieski:'Blue','Różowy':'Pink',Oliwkowy:'Olive',Fioletowy:'Purple',Inny:'Other'}),
  fdim:W(['-','Emburn (53x20)','BS_Style (49x22)','King Size (108x25)','1 i ¼ (76 × 43)','60x18','57x23','Ritual 53x18','54x25','53x20']),
  bcolor:W(['Biały 12,5 gsm','Biały 14 gsm','Unbleached','Hemp','Różowy','Niebieski','Zielony','Inny','Sekwencja Pink/Blue/Pink'],{'Biały 12,5 gsm':'White 12.5 gsm','Biały 14 gsm':'White 14 gsm','Różowy':'Pink',Niebieski:'Blue',Zielony:'Green',Inny:'Other'}),
+ certs:[{id:'fsc',pl:'FSC® Mix',en:'FSC® Mix',ico:''},{id:'pefc',pl:'PEFC',en:'PEFC',ico:''},{id:'iso9001',pl:'ISO 9001',en:'ISO 9001',ico:''},{id:'reach',pl:'REACH',en:'REACH',ico:''}],
  _tpl:{},_hide:{},
  _v:3
 };
 /* uzupełnia starszy słownik o nowe listy i wpisy (bez przywracania usuniętych) */
 function fixDict(x){
- ['yn','gram','zadruk','roz','press','varn','foil','perf','dprint','ptypes','fcolor','fdim','bcolor'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=structuredClone(DEF[k])});
+ ['yn','gram','zadruk','roz','press','varn','foil','perf','dprint','ptypes','fcolor','fdim','bcolor','certs'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=structuredClone(DEF[k])});
  if((x._v||1)<2){['steps','comps'].forEach(k=>DEF[k].filter(e=>e.v===2).forEach(e=>{if(!x[k].some(y=>y.id===e.id))x[k].push(structuredClone(e))}));x._v=2}
  x._v=3;if(!x._tpl||typeof x._tpl!=='object')x._tpl={};if(!x._hide||typeof x._hide!=='object')x._hide={};return x}
 let D;
@@ -189,7 +191,7 @@ try{D=fixDict(JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF)
 const L={title:['KARTA TECHNICZNA PRODUKTU','TECHNICAL DATA SHEET'],prod:['Produkt','Product'],sku:['SKU / EAN','SKU / EAN'],client:['Klient / marka','Client / brand'],
  docno:['Nr dokumentu','Document no.'],ver:['Wersja dokumentu','Doc. version'],date:['Data wydania','Issue date'],fname:['Plik projektu','Artwork file'],fver:['Wersja pliku','File version'],
  art:['Projekt graficzny','Artwork preview'],desc:['Opis','Description'],sup:['Dostawca / producent','Supplier / manufacturer'],mats:['Dostawcy materiałów','Material suppliers'],
- spec:['Specyfikacja techniczna','Product specification'],render:['Render produktu','Product render'],proc:['Proces pakowania','Packing process'],
+ spec:['Specyfikacja techniczna','Product specification'],render:['Render produktu','Product render'],proc:['Proces pakowania','Packing process'],cert:['Certyfikaty i zgodność','Certificates & compliance'],
  pstruct:['Struktura opakowań','Packaging structure'],flowsub:['Produkt → display → karton zbiorczy → paleta','Product → display → master case → pallet'],
  comps:['Komponenty opakowania','Packaging components'],stor:['Przechowywanie','Storage'],level:['Poziom','Level'],comp:['Element','Component'],mat:['Materiał','Material'],
  dim:['Wymiary','Dimensions'],mass:['Masa','Mass'],qty:['Ilość','Qty'],page:['STRONA','PAGE'],conf:['DOKUMENT POUFNY','CONFIDENTIAL DOCUMENT'],
@@ -210,7 +212,7 @@ const F=[
  ['Specyfikacja techniczna',[['t','format','Format (zamknięty)','108 × 44 mm'],['s','paper','Papier','p13'],['s','gum','Klej / guma','arab'],['s','finishing','Wykończenie','matt']]],
  ['Przechowywanie / zatwierdzenie',[['s','storage','Warunki przechowywania','st1'],['t','apprv','Zatwierdził','Dariusz Łączek']]]
 ];
-const S={lang:'pl'},IMG={1:'',2:''},ST={},C={};
+const S={lang:'pl'},IMG={1:'',2:''},ST={},C={},CERT={};
 F.forEach(([,fs])=>fs.forEach(f=>{if(f[0]==='t'||f[0]==='a')S[f[1]]=f[3];if(f[0]==='s')S[f[1]]=f[3]}));
 /* ===== Bloki karty (wg formularza Streamlit) ===== */
 const PR=(id,pl,en,dim)=>({id,pl,en,rows:[...(dim?[[id+'_dim','Wymiary','Dimensions']]:[]),[id+'_gram','Gramatura','Grammage','gram'],[id+'_zad','Zadruk','Print sides','zadruk'],[id+'_roz','Rozbarwienie','Colour separation','roz'],[id+'_druk','Druk (kombinacja maszynowa)','Press combination','press'],[id+'_lak','Folia / lakier – rodzaj','Film / varnish type','varn'],[id+'_front','Foliowanie / lakierowanie front','Film / varnish front','foil'],[id+'_tyl','Foliowanie / lakierowanie tył','Film / varnish back','foil'],[id+'_wyk','Numer wykrojnika','Die-cut no.']]});
@@ -258,6 +260,7 @@ function applyTpl(id,force){
  D.steps.forEach(e=>{ST[e.id]=t.steps.includes(e.id)});
  D.comps.forEach(e=>{const o=t.comps?(t.comps[e.id]||{}):{};
   C[e.id]={on:t.comps?!!o.on:e.on,dim:o.dim!==undefined?o.dim:e.dim,mass:o.mass!==undefined?o.mass:e.mass,qty:o.qty!==undefined?o.qty:e.qty}});
+ if(t.certs)D.certs.forEach(e=>{CERT[e.id]={on:false,no:'',valid:'',scope:'',...(t.certs[e.id]||{})}});
  buildForm();render()}
 
 const selOpts=(k,v)=>(D[k]||[]).map(e=>`<option value="${esc(e.id)}" ${e.id===v?'selected':''}>${esc(e.pl)} / ${esc(e.en)}</option>`).join('');
@@ -265,6 +268,7 @@ const selOpts=(k,v)=>(D[k]||[]).map(e=>`<option value="${esc(e.id)}" ${e.id===v?
 function buildForm(){
  D.steps.forEach(e=>{if(!(e.id in ST))ST[e.id]=T().steps.includes(e.id)});
  D.comps.forEach(e=>{if(!C[e.id])C[e.id]={on:e.on,dim:e.dim,mass:e.mass,qty:e.qty}});
+ D.certs.forEach(e=>{if(!CERT[e.id])CERT[e.id]={on:false,no:'',valid:'',scope:''}});
  let h=`<h2>Szablon produktu</h2><select data-tpl="1">${[...Object.keys(TPL).filter(k=>!(D._hide&&D._hide[k])||k===S.tpl),...Object.keys(D._tpl||{})].map(k=>`<option value="${k}" ${k===S.tpl?'selected':''}>${esc(TP(k).name)}${D._tpl&&D._tpl[k]?' (własny)':''}</option>`).join('')}</select><div class="row" style="margin:6px 0;flex-wrap:wrap"><button type="button" onclick="tplNew()">+ Zapisz jako szablon</button>${(()=>{const u=!!(D._tpl&&D._tpl[S.tpl]),d=u?'':' disabled title="Dostępne tylko dla własnych szablonów – wbudowany najpierw skopiuj przyciskiem „Zapisz jako szablon”"';return `<button type="button" class="alt" onclick="tplUpdate()"${d}>Zapisz zmiany</button><button type="button" class="alt" onclick="tplRename()"${d}>Zmień nazwę</button><button type="button" class="alt" onclick="tplKpi()"${d}>Etykiety parametrów</button><button type="button" class="alt" onclick="tplDel()"${d}>Usuń</button>`+(!u&&Object.keys(D._tpl||{}).length?`<button type="button" class="alt" onclick="tplHide()" title="Ukrywa ten wbudowany szablon na liście">Ukryj wbudowany</button>`:'')+(Object.keys(D._hide||{}).length?`<button type="button" class="alt" onclick="tplUnhide()">Pokaż wbudowane</button>`:'')})()}</div><div class="hint">Zmiana szablonu ustawia opis, parametry, specyfikację, kroki procesu i komponenty. Dane dokumentu zostają. Szablony „własne” zapisują się w słowniku (Supabase). Wbudowany szablon najpierw skopiuj przyciskiem „Zapisz jako szablon” – wtedy odblokują się edycja, zmiana nazwy i usuwanie.</div>`;
  F.forEach(([sec,fs0],i)=>{
   let fs=fs0;
@@ -286,10 +290,13 @@ function buildForm(){
    h+=`<h2>Struktura opakowań (komponenty ze słownika)</h2><div class="hint">Zaznacz element, uzupełnij wymiary | masa | ilość</div>`+
     D.comps.map(e=>{const c=C[e.id];return `<div class="cp"><label class="ck"><input type="checkbox" data-cp="${esc(e.id)}" data-k="on" ${c.on?'checked':''}>${esc(e.pl)} / ${esc(e.en)} <span class="hint">${esc(e.mat)}</span></label>
      <div class="g3"><input type="text" data-cp="${esc(e.id)}" data-k="dim" value="${esc(c.dim)}" placeholder="wymiary"><input type="text" data-cp="${esc(e.id)}" data-k="mass" value="${esc(c.mass)}" placeholder="masa"><input type="text" data-cp="${esc(e.id)}" data-k="qty" value="${esc(c.qty)}" placeholder="ilość"></div></div>`}).join('');
+   h+=certsForm();
   }
  });
  $('form').innerHTML=h;
 }
+function certsForm(){return `<h2>Certyfikaty i zgodność (ze słownika)</h2><div class="hint">Zaznacz certyfikaty, uzupełnij numer | ważny do | dotyczy (np. papier)</div>`+(D.certs.length?D.certs.map(e=>{const c=CERT[e.id],id=esc(e.id);return `<div class="cp"><label class="ck"><input type="checkbox" data-ct="${id}" data-k="on" ${c.on?'checked':''}>${e.ico?`<img src="${e.ico}" style="width:20px;height:20px;object-fit:contain">`:''}${esc(e.pl)} / ${esc(e.en)}</label>
+ <div class="g3"><input type="text" data-ct="${id}" data-k="no" value="${esc(c.no)}" placeholder="numer"><input type="text" data-ct="${id}" data-k="valid" value="${esc(c.valid)}" placeholder="ważny do"><input type="text" data-ct="${id}" data-k="scope" value="${esc(c.scope)}" placeholder="dotyczy"></div></div>`}).join(''):'<div class="hint">Brak certyfikatów – dodaj je w zakładce Słownik → Certyfikaty.</div>')}
 function onEdit(e){
  const t=e.target,d=t.dataset;
  if(d.tpl!==undefined){applyTpl(t.value);return}
@@ -298,6 +305,7 @@ function onEdit(e){
  if(d.id)S[d.id]=t.value;
  else if(d.step)ST[d.step]=t.checked;
  else if(d.cp)C[d.cp][d.k]=d.k==='on'?t.checked:t.value;
+ else if(d.ct)CERT[d.ct][d.k]=d.k==='on'?t.checked:t.value;
  else if(d.img&&t.files[0]){const r=new FileReader();r.onload=()=>{if(IMGREF[d.img])trash.push(IMGREF[d.img].slice(10));IMGREF[d.img]=null;IMG[d.img]=r.result;render()};r.readAsDataURL(t.files[0]);return}
  render();
 }
@@ -329,17 +337,22 @@ function render(split){
  const ptab=act.map(e=>{const c=C[e.id];return `<tr><td>${nm(D.levels,e.level)}</td><td>${esc(B(e.pl,e.en))}</td><td>${esc(e.mat)}</td><td>${esc(c.dim)}</td><td>${esc(c.mass)}</td><td>${esc(c.qty)}</td></tr>`}).join('');
  const par=(pl,en)=>S.lang==='pl'?`<p class="d">${esc(pl)}</p>`:S.lang==='en'?`<p class="d">${esc(en)}</p>`:`<p class="d">${esc(pl)}</p><p class="d"><i>${esc(en)}</i></p>`;
  const st=byId(D.storage,S.storage);
+ const actC=D.certs.filter(e=>CERT[e.id]&&CERT[e.id].on),NR=S.lang==='en'?'no.':'nr',UN=S.lang==='en'?'until':'do';
+ const certMeta=c=>[c.scope,c.no?NR+' '+c.no:'',c.valid?UN+' '+c.valid:''].filter(Boolean).join(' · ');
+ const certs=actC.map(e=>`<div class="cert">${e.ico?`<img src="${e.ico}">`:''}<div><b>${esc(B(e.pl,e.en))}</b><span>${esc(certMeta(CERT[e.id]))}</span></div></div>`).join('');
+ const artH=Math.max(50,92-Math.max(0,Math.ceil(actC.length/3)-1)*14);
  const sub=esc(B(S.ptype,S.ptypeEn));
  $('pages').innerHTML=`
  <div class="page">${head()}
   <div class="title">${l('title')}</div>
   <div class="sub">${v('product')} — ${sub}</div>
   <div class="meta">${meta}</div>
-  <h3>${l('art')}</h3>${imgbox(1,92,'PNG')}
+  <h3>${l('art')}</h3>${imgbox(1,artH,'PNG')}
   <div class="kpis">${kpis}</div>
   <h3>${l('desc')}</h3>${par(S.descPL,S.descEN)}
   <h3>${l('sup')}</h3>
   <p class="d"><b style="color:var(--navy)">${v('sup')}</b>\n${v('supadr')}\n${v('supid')}</p><p class="d"><b style="color:var(--navy)">${l('mats')}:</b> ${v('matsup')}</p>
+  ${actC.length?`<h3>${l('cert')}</h3><div class="certs">${certs}</div>`:''}
   ${foot(1)}</div>
  <div class="page">${head()}
   <div class="title" style="font-size:17px">${l('spec')}</div>
@@ -392,6 +405,7 @@ const DC=[
  ['fcolor','Kolory filtrów',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['fdim','Rozmiary filtrów',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['bcolor','Kolory papieru',[['pl','Nazwa PL'],['en','Nazwa EN']]],
+ ['certs','Certyfikaty',[['pl','Nazwa PL'],['en','Nazwa EN'],['ico','Ikona (zapis 150×150 px)','ico']]],
  ['storage','Przechowywanie',[['pl','Tekst PL','a'],['en','Tekst EN','a']]],
  ['levels','Poziomy opakowań',[['pl','Nazwa PL'],['en','Nazwa EN']]],
  ['steps','Kroki procesu pakowania',[['pl','Nazwa PL'],['en','Nazwa EN'],['dpl','Opis PL','a'],['den','Opis EN','a']]],
@@ -405,7 +419,7 @@ const uid=()=>'x'+Math.random().toString(36).slice(2,8);
 function tplSnap(){const def={};['ptype','ptypeEn','descPL','descEN','k1','k2','k3','k4'].forEach(k=>def[k]=S[k]);
  BLOCKS.forEach(b=>b.rows.forEach(r=>def[r[0]]=S[r[0]]));
  const comps={};D.comps.forEach(e=>{const c=C[e.id]||{};comps[e.id]={on:!!c.on,dim:c.dim,mass:c.mass,qty:c.qty}});
- return {def,kpi:T().kpi.map(x=>[x[0],x[1]]),blk:{...BLK},inc:{...INC},steps:D.steps.filter(e=>ST[e.id]).map(e=>e.id),comps,rh:T().rh||60}}
+ return {def,kpi:T().kpi.map(x=>[x[0],x[1]]),blk:{...BLK},inc:{...INC},steps:D.steps.filter(e=>ST[e.id]).map(e=>e.id),comps,certs:Object.fromEntries(D.certs.map(e=>[e.id,{...CERT[e.id]}])),rh:T().rh||60}}
 function tplKpiAsk(t){const a=prompt('Etykiety 4 kluczowych parametrów – PL, oddziel średnikiem:',t.kpi.map(x=>x[0]).join('; '));if(a===null)return;
  const b=prompt('Te same etykiety – EN, oddziel średnikiem:',t.kpi.map(x=>x[1]).join('; '));if(b===null)return;
  const p=a.split(';').map(x=>x.trim()),e=b.split(';').map(x=>x.trim());
@@ -428,6 +442,7 @@ function dictUI(){
  $('dictui').innerHTML=list.map((e,i)=>`<div class="dc"><div class="dh"><b>${i+1}. ${esc(e.pl||'(nowa)')}</b><span><button data-a="up" data-i="${i}">↑</button><button data-a="dn" data-i="${i}">↓</button><button class="x" data-a="del" data-i="${i}">✕</button></span></div>
  <div class="dg">${cat[2].map(([k,lab,t])=>{
   const w=(t==='a'||t==='lvl')?'style="grid-column:1/3"':'';
+  if(t==='ico')return `<div style="grid-column:1/3"><label>${lab}</label><div class="row" style="align-items:center">${e.ico?`<img src="${e.ico}" style="width:48px;height:48px;object-fit:contain;border:1px solid var(--line);flex:none">`:''}<input type="file" accept="image/*" data-ico="${i}">${e.ico?`<button class="x" data-a="icoclr" data-i="${i}" style="flex:none">Usuń ikonę</button>`:''}</div></div>`;
   let inp;
   if(t==='a')inp=`<textarea data-dk="${k}" data-i="${i}">${esc(e[k])}</textarea>`;
   else if(t==='lvl')inp=`<select data-dk="${k}" data-i="${i}">${D.levels.map(l=>`<option value="${esc(l.id)}" ${l.id===e[k]?'selected':''}>${esc(l.pl)} / ${esc(l.en)}</option>`).join('')}</select>`;
@@ -438,13 +453,18 @@ function dictUI(){
 $('dictui').addEventListener('input',e=>{const t=e.target;if(t.dataset.dk===undefined)return;
  D[dcur][+t.dataset.i][t.dataset.dk]=t.type==='checkbox'?t.checked:t.value;persist()});
 $('dictui').addEventListener('change',e=>{if(e.target.type==='checkbox'||e.target.tagName==='SELECT')e.target.dispatchEvent(new Event('input',{bubbles:true}))});
+$('dictui').addEventListener('change',e=>{const t=e.target;if(t.dataset.ico===undefined||!t.files[0])return;const i=+t.dataset.ico,u=URL.createObjectURL(t.files[0]),im=new Image();
+ im.onload=()=>{const W=im.naturalWidth||150,H=im.naturalHeight||150,k=150/Math.max(W,H),w=W*k,h=H*k,c=document.createElement('canvas');c.width=c.height=150;c.getContext('2d').drawImage(im,(150-w)/2,(150-h)/2,w,h);D.certs[i].ico=c.toDataURL('image/png');URL.revokeObjectURL(u);persist();dictUI()};
+ im.onerror=()=>alert('Nie udało się odczytać obrazu.');im.src=u});
 $('dictui').addEventListener('click',e=>{const t=e.target,a=t.dataset.a;if(!a)return;const i=+t.dataset.i,L2=D[dcur];
+ if(a==='icoclr')L2[i].ico='';
  if(a==='del'){if(!confirm('Usunąć pozycję „'+(L2[i].pl||'')+'”?'))return;L2.splice(i,1)}
  if(a==='up'&&i>0)[L2[i-1],L2[i]]=[L2[i],L2[i-1]];
  if(a==='dn'&&i<L2.length-1)[L2[i+1],L2[i]]=[L2[i],L2[i+1]];
  persist();dictUI()});
 function dAdd(){const e={id:uid(),pl:'',en:''};
  if(dcur==='steps'){e.dpl='';e.den=''}
+ if(dcur==='certs')e.ico='';
  if(dcur==='comps'){Object.assign(e,{level:(D.levels[0]||{}).id,mat:'',dim:'',mass:'',qty:'1',on:false})}
  D[dcur].push(e);persist();dictUI();const ins=$('dictui').querySelectorAll('input[type=text]');if(ins.length)ins[ins.length-(dcur==='comps'?5:dcur==='steps'?2:2)]?.focus()}
 function dExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='tds_slownik.json';a.click()}
@@ -465,6 +485,10 @@ async function pdfDoc(){
  const imgBox=(im,h,lab)=>{const dh=im?Math.min(h-6,505*im.h/im.w):0;return {table:{widths:['*'],heights:[h],body:[[im?{image:im.url,fit:[505,h-6],alignment:'center',margin:[0,(h-dh)/2,0,0]}:{text:lab,alignment:'center',color:txt,fontSize:PX(10),margin:[0,h/2-6,0,0]}]]},layout:{hLineColor:()=>line,vLineColor:()=>line,hLineWidth:()=>.75,vLineWidth:()=>.75,fillColor:()=>bg,paddingLeft:()=>0,paddingRight:()=>0,paddingTop:()=>0,paddingBottom:()=>0}}};
  const title=(t,sz)=>({text:str(t).toUpperCase(),fontSize:PX(sz),bold:true,color:navy,margin:[0,0,0,PX(6)]});
  const sub=t=>({text:str(t),fontSize:PX(10),color:txt,margin:[0,0,0,PX(12)]});
+ const actC=D.certs.filter(e=>CERT[e.id]&&CERT[e.id].on),ci=await Promise.all(actC.map(e=>pdfImg(e.ico)));
+ const NR=S.lang==='en'?'no.':'nr',UN=S.lang==='en'?'until':'do';
+ const tile=(e,im)=>{const c=CERT[e.id],m=[c.scope,c.no?NR+' '+c.no:'',c.valid?UN+' '+c.valid:''].filter(Boolean).join(' · ');return {table:{widths:['*'],body:[[{columns:[...(im?[{image:im.url,width:34,height:34}]:[]),{stack:[{text:B(e.pl,e.en),bold:true,color:navy,fontSize:PX(9)},{text:m,color:txt,fontSize:PX(8),margin:[0,2,0,0]}],width:'*'}],columnGap:6}]]},layout:GRID}};
+ const certPdf=[];if(actC.length){certPdf.push(H3(lr('cert')));const tl=actC.map((e,i)=>tile(e,ci[i]));for(let i=0;i<tl.length;i+=3){const r=tl.slice(i,i+3);while(r.length<3)r.push({text:''});certPdf.push({columns:r,columnGap:8,margin:[0,0,0,6],unbreakable:true})}}
  // strona 1
  const mt=[['prod',S.product],['sku',S.sku+' / '+S.ean],['client',S.client],['docno',S.docno],['ver',S.ver],['date',S.date],['fname',S.fname],['fver',S.fver]];
  const mc=mt.map(([k,x])=>({columns:[{text:lr(k),width:72,color:txt,fontSize:PX(9)},{text:str(x),color:navy,fontSize:PX(9)}]}));
@@ -474,11 +498,11 @@ async function pdfDoc(){
   {text:lr('title').toUpperCase(),fontSize:PX(21),bold:true,color:navy,margin:[0,PX(8),0,PX(6)]},
   sub(S.product+' — '+B(S.ptype,S.ptypeEn)),
   {table:{widths:['*','*'],body:mrows},layout:GRID,margin:[0,0,0,PX(12)]},
-  H3(lr('art')),imgBox(i1,260,'PNG'),
+  H3(lr('art')),imgBox(i1,Math.max(140,260-Math.max(0,Math.ceil(actC.length/3)-1)*40),'PNG'),
   {columns:kp,columnGap:PX(11),margin:[0,PX(14),0,0]},
   H3(lr('desc')),...par(S.descPL,S.descEN),
   H3(lr('sup')),{text:S.sup,bold:true,color:navy,fontSize:PX(9),lineHeight:1.5},{text:str(S.supadr)+'\n'+str(S.supid),fontSize:PX(9),lineHeight:1.5,color:txt,margin:[0,0,0,3]},
-  {text:[{text:lr('mats')+': ',bold:true,color:navy},{text:str(S.matsup)}],fontSize:PX(9),lineHeight:1.5}];
+  {text:[{text:lr('mats')+': ',bold:true,color:navy},{text:str(S.matsup)}],fontSize:PX(9),lineHeight:1.5},...certPdf];
  // strona 2
  const rh=Math.max(26,(T().rh||70)-Math.max(0,BLOCKS.filter(b=>BLK[b.id]).length-3)*9)*2.835;
  const colL=[],colR=[];let nL=0,nR=0;
@@ -565,7 +589,7 @@ async function sbSaveCard(){if(!ready){alert('Brak połączenia z Supabase.');re
   const L=S.lang.toUpperCase(),path=`${user.id}/${curDoc}/${baseName()}_${L}.pdf`;
   const pdf=await pdfBlob();const up=await bk().upload(path,pdf,{upsert:true,contentType:'application/pdf'});if(up.error)throw up.error;
   if(curPdfs[L]&&curPdfs[L]!==path)trash.push(curPdfs[L]);curPdfs[L]=path;
-  const data={v:2,saved:new Date().toISOString(),S:{...S},ST:{...ST},C:JSON.parse(JSON.stringify(C)),BLK:{...BLK},INC:{...INC},IMG:{1:IMGREF[1]||'',2:IMGREF[2]||''},pdfs:{...curPdfs}};
+  const data={v:2,saved:new Date().toISOString(),S:{...S},ST:{...ST},C:JSON.parse(JSON.stringify(C)),CERT:JSON.parse(JSON.stringify(CERT)),BLK:{...BLK},INC:{...INC},IMG:{1:IMGREF[1]||'',2:IMGREF[2]||''},pdfs:{...curPdfs}};
   const name=`${S.product} · ${S.docno} v${S.ver}`;
   const r=await sb.from(T_DOC).upsert({id:curDoc,owner_id:user.id,name,data,updated_at:new Date().toISOString()},{onConflict:'id'});if(r.error)throw r.error;
   if(trash.length){await bk().remove(trash);trash=[]}
@@ -584,7 +608,7 @@ $('cards').addEventListener('click',async e=>{const t=e.target,a=t.dataset.a;if(
   if(a==='pdf'){const {data,error}=await bk().createSignedUrl(t.dataset.p,3600);if(error)throw error;window.open(data.signedUrl,'_blank')}
   if(a==='load'){const {data,error}=await sb.from(T_DOC).select('id,data').eq('id',t.dataset.id).single();if(error)throw error;const x=data.data;
    stat('Wczytuję kartę…');trash=[];
-   Object.assign(S,x.S);S.tpl=(x.S&&TP(x.S.tpl))?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,x.BLK||(TP(S.tpl)||TPL.booklet).blk);Object.keys(INC).forEach(k=>delete INC[k]);Object.assign(INC,x.INC||{});
+   Object.assign(S,x.S);S.tpl=(x.S&&TP(x.S.tpl))?x.S.tpl:'booklet';Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,x.ST);Object.keys(C).forEach(k=>delete C[k]);Object.assign(C,x.C);Object.keys(CERT).forEach(k=>delete CERT[k]);Object.assign(CERT,x.CERT||{});Object.keys(BLK).forEach(k=>delete BLK[k]);Object.assign(BLK,x.BLK||(TP(S.tpl)||TPL.booklet).blk);Object.keys(INC).forEach(k=>delete INC[k]);Object.assign(INC,x.INC||{});
    curDoc=data.id;curPdfs={...(x.pdfs||{})};
    for(const n of [1,2]){IMGREF[n]=(x.IMG&&x.IMG[n])||null;IMG[n]=IMGREF[n]?await refToDataUrl(IMGREF[n]):''}
    $('lang').value=S.lang;buildForm();render();tab(1);stat('Wczytano kartę: '+S.product)}
