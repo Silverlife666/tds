@@ -70,6 +70,7 @@ td:first-child{color:var(--navy);font-weight:500}
 .step{border:1.5px solid var(--blue);padding:7px 8px 6px;position:relative}
 .step i{position:absolute;top:-8px;left:8px;background:var(--blue);color:#fff;font-style:normal;font-size:9px;font-weight:700;padding:1px 7px;border-radius:8px}
 .step b{display:block;font-size:9px;margin:2px 0;color:var(--navy)}
+.step em{font-style:italic}
 .step span{font-size:8px;color:var(--txt);line-height:1.35}
 .flow{display:flex;gap:2mm;margin-bottom:3mm}
 .lvl{flex:1;border:1.5px solid var(--blue);text-align:center;padding:7px 3px;font-size:8.5px;font-weight:700}
@@ -118,7 +119,7 @@ td:first-child{color:var(--navy);font-weight:500}
 </div>
 
 <script>
-const APP_VER='v3.0 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
+const APP_VER='v3.1 · 2026-11-27'; /* wersja kontrolna pliku – zmieniaj przy każdej podmianie; widoczna tylko w edytorze, nie w PDF */
 const $=id=>document.getElementById(id);
 $('appver').textContent=APP_VER;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -188,7 +189,7 @@ try{D=fixDict(JSON.parse(localStorage.getItem('tds_dict'))||structuredClone(DEF)
 const L={title:['KARTA TECHNICZNA PRODUKTU','TECHNICAL DATA SHEET'],prod:['Produkt','Product'],sku:['SKU / EAN','SKU / EAN'],client:['Klient / marka','Client / brand'],
  docno:['Nr dokumentu','Document no.'],ver:['Wersja dokumentu','Doc. version'],date:['Data wydania','Issue date'],fname:['Plik projektu','Artwork file'],fver:['Wersja pliku','File version'],
  art:['Projekt graficzny','Artwork preview'],desc:['Opis','Description'],sup:['Dostawca / producent','Supplier / manufacturer'],mats:['Dostawcy materiałów','Material suppliers'],
- spec:['Specyfikacja techniczna','Product specification'],render:['Render produktu','Product render'],proc:['Proces pakowania maszynowego','Automatic packing process'],
+ spec:['Specyfikacja techniczna','Product specification'],render:['Render produktu','Product render'],proc:['Proces pakowania','Packing process'],
  pstruct:['Struktura opakowań','Packaging structure'],flowsub:['Produkt → display → karton zbiorczy → paleta','Product → display → master case → pallet'],
  comps:['Komponenty opakowania','Packaging components'],stor:['Przechowywanie','Storage'],level:['Poziom','Level'],comp:['Element','Component'],mat:['Materiał','Material'],
  dim:['Wymiary','Dimensions'],mass:['Masa','Mass'],qty:['Ilość','Qty'],page:['STRONA','PAGE'],conf:['DOKUMENT POUFNY','CONFIDENTIAL DOCUMENT'],
@@ -310,9 +311,9 @@ const nm=(list,id,k='')=>{const e=(list||[]).find(x=>x.id===id);return e?esc(B(e
 const byId=(list,id)=>(list||[]).find(x=>x.id===id)||{};
 const imgbox=(n,h,lab)=>`<div class="imgbox" style="height:${h}mm">${IMG[n]?`<img src="${IMG[n]}">`:lab}</div>`;
 const head=()=>`<div class="top"><span class="brand">EMBURN</span><span>${l('title').replace(' / ',' / ')}</span></div>`;
-const foot=n=>`<div class="foot"><span>Production Management System - Emburn</span><span>${l('conf')} • ${l('page')} ${n} / 3</span></div>`;
+const foot=(n,t=3)=>`<div class="foot"><span>Production Management System - Emburn</span><span>${l('conf')} • ${l('page')} ${n} / ${t}</span></div>`;
 
-function render(){
+function render(split){
  S.lang=$('lang').value;
  const v=k=>esc(S[k]);
  const meta=[['prod',v('product')],['sku',v('sku')+' / '+v('ean')],['client',v('client')],['docno',v('docno')],['ver',v('ver')],['date',v('date')],['fname',v('fname')],['fver',v('fver')]]
@@ -320,7 +321,7 @@ function render(){
  const kpis=['k1','k2','k3','k4'].map((k,i)=>`<div class="kpi"><small>${esc(B(T().kpi[i][0],T().kpi[i][1]))}</small><strong>${v(k)}</strong></div>`).join('');
  const specHtml=specData().map(b=>`<table><tr><th colspan="2">${esc(b.t)}</th></tr>`+b.rows.map(r=>`<tr><td style="width:44%">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+'</table>').join('');
  const steps=D.steps.filter(e=>ST[e.id]).map((e,i)=>{
-  const d=S.lang==='pl'?esc(e.dpl):S.lang==='en'?esc(e.den):`${esc(e.dpl)}<br><i>${esc(e.den)}</i>`;
+  const d=S.lang==='pl'?esc(e.dpl):S.lang==='en'?esc(e.den):`${esc(e.dpl)}<br><em>${esc(e.den)}</em>`;
   return `<div class="step"><i>${i+1}</i><b>${esc(B(e.pl,e.en))}</b><span>${d}</span></div>`}).join('');
  const act=D.comps.filter(e=>C[e.id]&&C[e.id].on);
  const lv=D.levels.filter(x=>act.some(c=>c.level===x.id));
@@ -345,8 +346,13 @@ function render(){
   <div class="sub">${v('product')} · ${v('sku')} · v${v('ver')}</div>
   <h3>${l('render')}</h3>${imgbox(2,Math.max(26,(T().rh||70)-Math.max(0,BLOCKS.filter(b=>BLK[b.id]).length-3)*9),'Render')}
   <h3>${l('spec')}</h3><div class="sg">${specHtml}</div>
-  <h3>${l('proc')}</h3><div class="steps">${steps}</div>
-  ${foot(2)}</div>
+  ${split?'':`<h3>${l('proc')}</h3><div class="steps">${steps}</div>`}
+  ${foot(2,split?4:3)}</div>
+ ${split?`<div class="page">${head()}
+  <div class="title" style="font-size:17px">${l('proc')}</div>
+  <div class="sub">${v('product')} · ${v('sku')} · v${v('ver')}</div>
+  <div class="steps" style="margin-top:6mm">${steps}</div>
+  ${foot(3,4)}</div>`:''}
  <div class="page">${head()}
   <div class="title" style="font-size:17px">${l('pstruct')}</div>
   <div class="sub">${l('flowsub')}</div>
@@ -355,13 +361,14 @@ function render(){
   <table><tr><th>${l('level')}</th><th>${l('comp')}</th><th>${l('mat')}</th><th>${l('dim')}</th><th>${l('mass')}</th><th>${l('qty')}</th></tr>${ptab}</table>
   <h3>${l('stor')}</h3>${par(st.pl||'',st.en||'')}
   <div class="sign"><div>${l('issued')}: ${v('sup')}</div><div>${l('appr')}: ${v('apprv')}</div><div>${l('date')}: ${v('date')}</div></div>
-  ${foot(3)}</div>`;
+  ${foot(split?4:3,split?4:3)}</div>`;
+ if(!split){const p=$('pages').children[1],ft=p.querySelector('.foot').offsetTop,bt=Math.max(...[...p.querySelectorAll('.sg,.steps')].map(e=>e.offsetTop+e.offsetHeight));if(bt>ft-6)return render(true)}
  fit();
 }
 function fit(){
  const w=$('preview').clientWidth-32,pw=210*96/25.4,s=Math.min(1.6,Math.max(.3,w/pw));
  $('pages').style.transform=`scale(${s})`;
- $('pages').style.height=(3*(296.5*96/25.4+16)*s)+'px';
+ $('pages').style.height=($('pages').children.length*(296.5*96/25.4+16)*s)+'px';
  $('pages').style.marginBottom='0';
 }
 new ResizeObserver(fit).observe($('preview'));
